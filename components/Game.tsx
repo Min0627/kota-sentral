@@ -7,7 +7,7 @@ import Markers, { icons } from "./Markers";
 import Player, { type Input } from "./Player";
 import Phone, { jobLevel, jobs, useLife } from "./Life";
 import { PauseMenu } from "./Screens";
-import JobGame from "./JobGames";
+import Work, { workplaces } from "./Work";
 import { useLang } from "./lang";
 
 const pill = "rounded-full border-2 border-white/30 bg-[#14455c] font-bold text-white shadow-lg";
@@ -123,8 +123,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
       <div className="absolute inset-x-0 bottom-40 mx-auto flex w-fit max-w-[70%] flex-col items-center gap-2">
         {note && <p className="rounded-xl bg-[#faf7f0] px-4 py-2 text-[#14213D]">{t(note[0], note[1])}</p>}
-        {near === "Mamak Maju" && (
-          <button onClick={() => setJob("Restaurant crew")} className={`${pill} px-6 py-3`}>👨‍🍳 {t("Work a shift", "Kerja satu syif")}</button>
+        {near && save.job && workplaces[save.job]?.place === near && (
+          <button onClick={() => setJob(save.job)} className={`${pill} px-6 py-3`}>🚪 {t("Start shift", "Mula syif")}</button>
         )}
         {place && (
           <button onClick={act} className="rounded-full bg-[#ffc933] px-6 py-3 font-bold text-[#4a2c00] shadow-lg">
@@ -158,12 +158,17 @@ export default function Game({ onExit }: { onExit: () => void }) {
       )}
       {screen === "help" && (
         <button onClick={() => setScreen("")} className="absolute inset-x-4 top-24 z-30 rounded-2xl bg-[#faf7f0] p-4 text-[#14213D]">
-          {t("Walk with WASD or the joystick. Drag to turn the camera. Tap Go to travel. Use the phone for jobs, campus and rent. Work the drinks counter at Mamak Maju. (Tap to close)", "Berjalan dengan WASD atau joystick. Seret untuk pusing kamera. Tekan Pergi untuk bergerak ke tempat lain. Guna telefon untuk kerja, kampus dan sewa. Kerja di kaunter minuman Mamak Maju. (Ketik untuk tutup)")}
+          {t("Walk with WASD or the joystick. Drag to turn the camera. Tap Go to travel. Use the phone for jobs, campus and rent. Walk to your workplace and tap Start shift. (Tap to close)", "Berjalan dengan WASD atau joystick. Seret untuk pusing kamera. Tekan Pergi untuk bergerak ke tempat lain. Guna telefon untuk kerja, kampus dan sewa. Jalan ke tempat kerja anda dan tekan Mula syif. (Ketik untuk tutup)")}
         </button>
       )}
-      {phone && <Phone save={save} setSave={setSave} onClose={() => setPhone(false)} onWork={(name) => { setPhone(false); setJob(name); }} />}
+      {phone && <Phone save={save} setSave={setSave} onClose={() => setPhone(false)} onWork={(name) => {
+        setPhone(false);
+        const w = workplaces[name];
+        const p = w && places.find((x) => x.name === w.place);
+        if (p) { input.current.goto = { x: p.x, z: p.z }; setNote([`Go to ${p.name} and tap Start shift.`, `Pergi ke ${p.name} dan tekan Mula syif.`]); } else setJob(name);
+      }} />}
       {jobInfo && (
-        <JobGame
+        <Work
           key={job}
           job={job}
           pay={shiftPay}

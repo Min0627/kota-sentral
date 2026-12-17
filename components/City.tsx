@@ -10,6 +10,7 @@ export const places = [
   { name: "Bank & ATM", x: -15, z: -8, action: "Check balance", cost: 0, message: "Your balance is shown at the top.", actionMs: "Semak baki", messageMs: "Baki anda dipaparkan di bahagian atas." },
   { name: "Kedai 24J", x: 15, z: -8, action: "Buy water (RM1.50)", cost: 1.5, message: "You bought mineral water.", actionMs: "Beli air (RM1.50)", messageMs: "Anda membeli air mineral." },
   { name: "Mamak Maju", x: -65, z: 8, action: "Order teh tarik (RM2)", cost: 2, message: "Teh tarik kurang manis, coming up!", actionMs: "Pesan teh tarik (RM2)", messageMs: "Teh tarik kurang manis, sekejap ya!" },
+  { name: "Pejabat Akaun Maju", x: -25, z: -8, action: "Look around", cost: 0, message: "An accounting firm. Hired accountants work here.", actionMs: "Tinjau", messageMs: "Firma akaun. Akauntan yang diambil bekerja di sini." },
   { name: "Taman Sentral", x: 0, z: 8, action: "Relax", cost: 0, message: "You take a breather under the palms.", actionMs: "Berehat", messageMs: "Anda berehat seketika di bawah pokok palma." },
   { name: "Condo Lobby", x: 65, z: 8, action: "View rooms", cost: 0, message: "Room for rent: RM550 a month.", actionMs: "Lihat bilik", messageMs: "Bilik disewakan: RM550 sebulan." },
 ];
@@ -21,7 +22,7 @@ const colours = ["#f2c21b", "#17a673", "#f3efe4", "#e0607a", "#2f7fc1", "#d4492f
 
 // Which sign goes on which building
 const special: Record<string, string> = {
-  "-65,-18": "LRT Sentral", "-15,-18": "Bank & ATM", "15,-18": "Kedai 24J",
+  "-65,-18": "LRT Sentral", "-15,-18": "Bank & ATM", "15,-18": "Kedai 24J", "-25,-18": "Pejabat Akaun Maju",
   "-65,18": "Mamak Maju", "65,18": "Condo Lobby",
 };
 

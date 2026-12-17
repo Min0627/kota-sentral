@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { places } from "./City";
 
 export const icons: Record<string, string> = {
-  "LRT Sentral": "🚆", "Bank & ATM": "🏧", "Kedai 24J": "🛒",
+  "LRT Sentral": "🚆", "Bank & ATM": "🏧", "Kedai 24J": "🛒", "Pejabat Akaun Maju": "🏢",
   "Mamak Maju": "☕", "Taman Sentral": "🌳", "Condo Lobby": "🏠",
 };
 
