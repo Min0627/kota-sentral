@@ -6,7 +6,7 @@ import City, { places } from "./City";
 import Markers, { icons } from "./Markers";
 import Atmosphere from "./Sky";
 import Player, { type Input } from "./Player";
-import Phone, { jobLevel, jobs, useLife } from "./Life";
+import Phone, { jobLevel, jobs, useLife, type Save } from "./Life";
 import { PauseMenu } from "./Screens";
 import Work, { workplaces } from "./Work";
 import { useLang } from "./lang";
@@ -18,6 +18,36 @@ const gold = "rounded-full border-2 border-[#ffe9a8] bg-[#ffc933] px-4 py-2 font
 const DAYS: [string, string][] = [["Monday", "Isnin"], ["Tuesday", "Selasa"], ["Wednesday", "Rabu"], ["Thursday", "Khamis"], ["Friday", "Jumaat"], ["Saturday", "Sabtu"], ["Sunday", "Ahad"]];
 const GOAL = 100; // daily pay goal in RM
 const SHIFTS = 3; // shifts to work each day
+const clamp = (v: number, hi = 100) => Math.max(0, Math.min(hi, v));
+const QUESTS = [
+  { id: "meal", en: "Eat a meal at Mamak Maju", ms: "Makan di Mamak Maju", place: "Mamak Maju" },
+  { id: "snack", en: "Buy a snack at Kedai 24J", ms: "Beli snek di Kedai 24J", place: "Kedai 24J" },
+  { id: "rest", en: "Rest at Taman Sentral", ms: "Berehat di Taman Sentral", place: "Taman Sentral" },
+  { id: "shift", en: "Finish a work shift", ms: "Siapkan satu syif kerja", place: "" },
+  { id: "bank", en: "Check your balance at the bank", ms: "Semak baki di bank", place: "Bank & ATM" },
+  { id: "lrt", en: "Visit LRT Sentral", ms: "Lawat LRT Sentral", place: "LRT Sentral" },
+];
+const questsFor = (day: number) => Array.from({ length: 3 }, (_, i) => QUESTS[(day * 3 + i) % QUESTS.length]);
+// What each place does to your needs, time and quests
+const effects: Record<string, { hunger?: number; energy?: number; min?: number; quest?: string; sleep?: boolean }> = {
+  "Mamak Maju": { hunger: 45, energy: 5, min: 30, quest: "meal" },
+  "Kedai 24J": { hunger: 15, energy: 3, min: 5, quest: "snack" },
+  "Taman Sentral": { energy: 12, min: 30, quest: "rest" },
+  "Bank & ATM": { quest: "bank" },
+  "LRT Sentral": { quest: "lrt" },
+  "Condo Lobby": { sleep: true },
+};
+// Marks a daily quest done (+RM20 and a star)
+const finishQuest = (s: Save, id: string): Save => {
+  if (s.qDay !== s.day || s.qDone.includes(id) || !questsFor(s.day).some((q) => q.id === id)) return s;
+  return { ...s, money: s.money + 20, stars: s.stars + 1, qDone: [...s.qDone, id] };
+};
+const roll = (s: Save, minutes: number): Save => {
+  let { min, day, sh, ea } = s;
+  min += minutes;
+  while (min >= 1440) { min -= 1440; day += 1; sh = 0; ea = 0; }
+  return { ...s, min, day, sh, ea, qDay: day === s.day ? s.qDay : -1 };
+};
 const mmss = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
 
 export default function Game({ onExit }: { onExit: () => void }) {
@@ -29,34 +59,32 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [job, setJob] = useState("");
   const money = save.money;
   const [note, setNote] = useState<[string, string] | null>(["Welcome to Kota Sentral!", "Selamat datang ke Kota Sentral!"]);
-  const clock = useRef(18 * 60 + 30); // game minutes since day start; 1 real second = 1 game minute
   const hour = useRef(18.5);
-  const [mins, setMins] = useState(18 * 60 + 30);
-  const [day, setDay] = useState(0);
-  const [shifts, setShifts] = useState(0);
-  const [earned, setEarned] = useState(0);
   const [hint, setHint] = useState("");
   const [labels, setLabels] = useState(true);
   const [sound, setSound] = useState(true);
   const [warta, setWarta] = useState(false);
   const [open, setOpen] = useState(false);
-  const [done, setDone] = useState(false);
   const [screen, setScreen] = useState("");
   const jobInfo = jobs.find((j) => j.name === job);
-  const shiftPay = jobInfo ? Math.round(jobInfo.pay * (1 + (jobLevel(save, job) - 1) * 0.1)) : 0;
+  const shiftPay = jobInfo ? Math.round(jobInfo.pay * (1 + (jobLevel(save, job) - 1) * 0.1) * ((save.energy < 30 ? 0.7 : 1) * (save.hunger < 20 ? 0.8 : 1))) : 0;
   const place = places.find((p) => p.name === near);
+  const mins = save.min;
+  const day = save.day;
+  const quests = questsFor(day);
+  const doneIds = save.qDay === day ? save.qDone : [];
+  const nextQuest = quests.find((q) => !doneIds.includes(q.id));
+  const overdue = save.rentUntil < day;
 
   useEffect(() => {
+    // 1 real second = 2 game minutes. Needs fall as time passes.
     const timer = setInterval(() => {
-      clock.current += 1;
-      if (clock.current >= 24 * 60) {
-        clock.current -= 24 * 60;
-        setDay((d) => d + 1);
-        setShifts(0);
-        setEarned(0);
-      }
-      hour.current = clock.current / 60;
-      setMins(clock.current);
+      setSave((s0) => {
+        const s1 = roll(s0, 2);
+        const hungry = s1.hunger <= 0;
+        const base = { ...s1, energy: clamp(s1.energy - (hungry ? 0.2 : 0.1)), hunger: clamp(s1.hunger - 0.133) };
+        return base.qDay !== base.day ? { ...base, qDay: base.day, qDone: [] } : base;
+      });
     }, 1000);
     const keys = input.current.keys;
     const down = (e: KeyboardEvent) => keys.add(e.code);
@@ -73,11 +101,30 @@ export default function Game({ onExit }: { onExit: () => void }) {
     };
   }, []);
 
+  useEffect(() => { hour.current = save.min / 60; }, [save.min]);
+  useEffect(() => {
+    if (save.qDay === -1) return;
+    setNote(save.rentUntil < save.day ? ["A new day. Your rent is overdue!", "Hari baharu. Sewa anda tertunggak!"] : [`Day ${save.day + 1} begins.`, `Hari ${save.day + 1} bermula.`]);
+  }, [save.day]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const act = () => {
     if (!place || money < place.cost) return;
-    setSave({ ...save, money: money - place.cost });
+    const fx = effects[place.name] ?? {};
+    setSave((s0) => {
+      let s1: Save = { ...s0, money: s0.money - place.cost, hunger: clamp(s0.hunger + (fx.hunger ?? 0)), energy: clamp(s0.energy + (fx.energy ?? 0)) };
+      if (fx.sleep) {
+        const next = s1.min >= 420 ? 1440 - s1.min + 420 : 420 - s1.min;
+        s1 = roll({ ...s1, energy: s1.rentUntil >= s1.day ? 100 : 55, hunger: clamp(s1.hunger - 25) }, next);
+        s1 = { ...s1, qDay: s1.day, qDone: s1.qDay === s1.day ? s1.qDone : [] };
+      } else if (fx.min) s1 = roll(s1, fx.min);
+      return fx.quest ? finishQuest(s1, fx.quest) : s1;
+    });
     setNote([place.message, place.messageMs]);
-    if (place.name === "Mamak Maju") setDone(true);
+  };
+  const tired = save.energy < 10;
+  const startShift = (name: string) => {
+    if (tired) return setNote(["You are too tired to work. Eat, rest or sleep first.", "Anda terlalu penat untuk bekerja. Makan, rehat atau tidur dahulu."]);
+    setJob(name);
   };
   const zoom = (by: number) => {
     input.current.zoom = Math.max(14, Math.min(55, input.current.zoom + by));
@@ -109,7 +156,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       >
         <Atmosphere hour={hour} />
         <City />
-        <Markers hint={hint} labels={labels} badge={!done ? "Mamak Maju" : ""} />
+        <Markers hint={hint} labels={labels} badge={nextQuest?.place ?? ""} />
         <Player input={input} onNear={(name) => { setNear(name); setNote(null); }} />
       </Canvas>
 
@@ -122,16 +169,16 @@ export default function Game({ onExit }: { onExit: () => void }) {
           <span className="text-xl">{mins >= 360 && mins < 1080 ? "☀️" : "🌙"}</span>
           <span className="text-xl font-extrabold">{(() => { const h = Math.floor(mins / 60); const h12 = h % 12 === 0 ? 12 : h % 12; const mm = String(mins % 60).padStart(2, "0"); return lang === "ms" ? `${h12}:${mm} ${h < 12 ? "pg" : h < 19 ? "ptg" : "mlm"}` : `${h12}:${mm} ${h < 12 ? "AM" : "PM"}`; })()}</span>
           <span className="hidden text-sm opacity-80 sm:inline">{t(DAYS[day % 7][0], DAYS[day % 7][1])} · {t("Day", "Hari")} {day + 1}</span>
-          <span className="text-[#ffc933]">★ {Object.values(save.xp).reduce((a, b) => a + b, 0)}</span>
+          <span className="text-[#ffc933]">★ {save.stars}</span>
           <span className="text-[#ffd25a]">🪙 {Math.round(money)}</span>
         </div>
         <div className="rounded-xl border-l-4 border-[#ffc933] bg-[#0f2f4a]/90 px-3 py-2 text-sm font-bold text-white shadow-lg">
-          {done ? t("✅ Task done: teh tarik", "✅ Tugasan siap: teh tarik") : t("Task: order teh tarik at Mamak Maju", "Tugasan: pesan teh tarik di Mamak Maju")}
+          {nextQuest ? `${t("Task", "Tugasan")} ${doneIds.length + 1}/3: ${t(nextQuest.en, nextQuest.ms)}` : t("✅ All tasks done today! Great job.", "✅ Semua tugasan hari ini siap! Bagus.")}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
-              const target = save.job && workplaces[save.job] ? workplaces[save.job].place : "Mamak Maju";
+              const target = nextQuest?.place || (save.job && workplaces[save.job] ? workplaces[save.job].place : "Mamak Maju");
               setHint(target);
               setTimeout(() => setHint(""), 6000);
             }}
@@ -139,10 +186,20 @@ export default function Game({ onExit }: { onExit: () => void }) {
           >
             ➤ {t("Show place", "Tunjuk tempat")}
           </button>
-          <span className={`${dark} rounded-full px-4 py-2 font-extrabold`}>{t("Shifts today", "Kerja hari ni")} {shifts}/{SHIFTS}</span>
+          <span className={`${dark} rounded-full px-4 py-2 font-extrabold`}>{t("Shifts today", "Kerja hari ni")} {save.sh}/{SHIFTS}</span>
         </div>
         <div className="rounded-full border-2 border-[#ffe9a8] bg-[#ffe08a] px-4 py-2 font-extrabold text-[#5a3a00] shadow-lg">
-          {t("Daily pay", "Gaji harian")} · RM{earned} / RM{GOAL}
+          {t("Daily pay", "Gaji harian")} · RM{save.ea} / RM{GOAL}
+        </div>
+        <div className={`${dark} grid w-56 gap-1 rounded-2xl px-3 py-2 text-xs font-extrabold`}>
+          {[["⚡", t("Energy", "Tenaga"), save.energy, "#ffd25a"], ["🍚", t("Hunger", "Kenyang"), save.hunger, "#7ddc6a"]].map(([ic, lb, v, col]) => (
+            <div key={lb as string} className="flex items-center gap-2">
+              <span>{ic}</span>
+              <div className="h-3 flex-1 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full" style={{ width: `${v}%`, background: (v as number) < 25 ? "#ff6b5a" : (col as string) }} /></div>
+              <span className="w-6 text-right">{Math.round(v as number)}</span>
+            </div>
+          ))}
+          <p className={overdue ? "text-[#ff8a7a]" : "opacity-70"}>{overdue ? t("⚠ Rent overdue! Pay on the phone.", "⚠ Sewa tertunggak! Bayar di telefon.") : t(`🏠 Rent paid: ${save.rentUntil - day + 1} day(s) left`, `🏠 Sewa dibayar: ${save.rentUntil - day + 1} hari lagi`)}</p>
         </div>
       </div>
 
@@ -189,7 +246,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       <div className="absolute inset-x-0 bottom-40 mx-auto flex w-fit max-w-[70%] flex-col items-center gap-2">
         {note && <p className="rounded-xl bg-[#faf7f0] px-4 py-2 text-[#14213D]">{t(note[0], note[1])}</p>}
         {near && save.job && workplaces[save.job]?.place === near && (
-          <button onClick={() => setJob(save.job)} className={`${pill} px-6 py-3`}>🚪 {t("Start shift", "Mula syif")}</button>
+          <button onClick={() => startShift(save.job)} className={`${pill} px-6 py-3`}>🚪 {t("Start shift", "Mula syif")}</button>
         )}
         {place && (
           <button onClick={act} className="rounded-full bg-[#ffc933] px-6 py-3 font-bold text-[#4a2c00] shadow-lg">
@@ -244,7 +301,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
         setPhone(false);
         const w = workplaces[name];
         const p = w && places.find((x) => x.name === w.place);
-        if (p) { input.current.goto = { x: p.x, z: p.z }; setNote([`Go to ${p.name} and tap Start shift.`, `Pergi ke ${p.name} dan tekan Mula syif.`]); } else setJob(name);
+        if (p) { input.current.goto = { x: p.x, z: p.z }; setNote([`Go to ${p.name} and tap Start shift.`, `Pergi ke ${p.name} dan tekan Mula syif.`]); } else startShift(name);
       }} />}
       {jobInfo && (
         <Work
@@ -254,9 +311,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
           close={() => setJob("")}
           finish={(score) => {
             const earned = Math.round(shiftPay * score);
-            setShifts((n) => n + 1);
-            setEarned((n) => n + earned);
-            setSave({ ...save, money: save.money + earned, xp: { ...save.xp, [job]: (save.xp[job] ?? 0) + Math.round(score * 3) } });
+            setSave((s0) => finishQuest({ ...s0, money: s0.money + earned, sh: s0.sh + 1, ea: s0.ea + earned, energy: clamp(s0.energy - 15), hunger: clamp(s0.hunger - 10), xp: { ...s0.xp, [job]: (s0.xp[job] ?? 0) + Math.round(score * 3) } }, "shift"));
             setNote([`You earned RM${earned}.`, `Anda dapat RM${earned}.`]);
           }}
         />

@@ -8,8 +8,10 @@ export type Save = {
   money: number; job: string; xp: Record<string, number>; rent: string;
   uni: string; course: string; gpas: number[]; degrees: string[];
   certs: { course: string; uni: string; cgpa: number }[];
+  // living in the city
+  day: number; min: number; energy: number; hunger: number; rentUntil: number; stars: number; qDay: number; qDone: string[]; sh: number; ea: number;
 };
-const start: Save = { money: 5000, job: "", xp: {}, rent: "", uni: "", course: "", gpas: [], degrees: [], certs: [] };
+const start: Save = { money: 5000, job: "", xp: {}, rent: "", uni: "", course: "", gpas: [], degrees: [], certs: [], day: 0, min: 18 * 60 + 30, energy: 90, hunger: 70, rentUntil: 6, stars: 0, qDay: -1, qDone: [], sh: 0, ea: 0 };
 
 // Saved in this browser only, until we add the online database
 export function useLife() {
@@ -80,7 +82,6 @@ export default function Phone({ save, setSave, onClose, onWork }: { save: Save; 
   const [quiz, setQuiz] = useState<{ title: string; list: string[]; done: (n: number) => void } | null>(null);
   const [uni, setUni] = useState(unis[0]);
   const [course, setCourse] = useState(courses[0]);
-  const month = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).slice(0, 7);
   const cgpa = save.gpas.length ? save.gpas.reduce((a, b) => a + b, 0) / save.gpas.length : 0;
   const level = (job: string) => jobLevel(save, job);
   const ask = (title: string, list: string[], done: (n: number) => void) =>
@@ -202,9 +203,12 @@ export default function Phone({ save, setSave, onClose, onWork }: { save: Save; 
         ) : (
           <div className="rounded-xl bg-white p-3">
             <p className="font-bold">{t("Room at Sentral Condo", "Bilik di Kondo Sentral")}</p>
-            <p className="mb-2 text-sm">{t("RM550 a month, utilities included", "RM550 sebulan, termasuk utiliti")}</p>
-            <button className={button} disabled={save.rent === month || save.money < 550} onClick={() => { setSave({ ...save, money: save.money - 550, rent: month }); setMsg(t("Rent paid. Welcome home!", "Sewa dibayar. Selamat pulang!")); }}>
-              {save.rent === month ? t("Paid for this month", "Dibayar untuk bulan ini") : t("Pay rent", "Bayar sewa")}
+            <p className="mb-2 text-sm">{t("RM140 for 7 days, utilities included. Sleeping at home restores all your energy.", "RM140 untuk 7 hari, termasuk utiliti. Tidur di rumah memulihkan semua tenaga anda.")}</p>
+            <p className={`mb-2 text-sm font-bold ${save.rentUntil < save.day ? "text-[#D93A4A]" : "text-[#2e7d4f]"}`}>
+              {save.rentUntil < save.day ? t("Rent overdue! You can only sleep rough (half energy).", "Sewa tertunggak! Anda hanya boleh tidur di luar (separuh tenaga).") : t(`Rent paid for ${save.rentUntil - save.day + 1} more day(s)`, `Sewa dibayar untuk ${save.rentUntil - save.day + 1} hari lagi`)}
+            </p>
+            <button className={button} disabled={save.rentUntil - save.day >= 14 || save.money < 140} onClick={() => { setSave({ ...save, money: save.money - 140, rentUntil: Math.max(save.day - 1, save.rentUntil) + 7 }); setMsg(t("Rent paid. Welcome home!", "Sewa dibayar. Selamat pulang!")); }}>
+              {save.rentUntil - save.day >= 14 ? t("Paid up for two weeks", "Dibayar untuk dua minggu") : t("Pay rent (RM140)", "Bayar sewa (RM140)")}
             </button>
           </div>
         )}

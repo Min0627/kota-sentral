@@ -8,11 +8,11 @@ import Street from "./Street";
 export const places = [
   { name: "LRT Sentral", x: -65, z: -8, action: "Check trains", cost: 0, message: "Trains run on the elevated line. Rides are coming soon.", actionMs: "Semak tren", messageMs: "Tren bergerak di landasan tinggi. Perjalanan akan datang tidak lama lagi." },
   { name: "Bank & ATM", x: -15, z: -8, action: "Check balance", cost: 0, message: "Your balance is shown at the top.", actionMs: "Semak baki", messageMs: "Baki anda dipaparkan di bahagian atas." },
-  { name: "Kedai 24J", x: 15, z: -8, action: "Buy water (RM1.50)", cost: 1.5, message: "You bought mineral water.", actionMs: "Beli air (RM1.50)", messageMs: "Anda membeli air mineral." },
-  { name: "Mamak Maju", x: -65, z: 8, action: "Order teh tarik (RM2)", cost: 2, message: "Teh tarik kurang manis, coming up!", actionMs: "Pesan teh tarik (RM2)", messageMs: "Teh tarik kurang manis, sekejap ya!" },
+  { name: "Kedai 24J", x: 15, z: -8, action: "Buy a snack (RM4)", cost: 4, message: "You bought a snack and water. A little less hungry.", actionMs: "Beli snek (RM4)", messageMs: "Anda beli snek dan air. Kurang lapar sedikit." },
+  { name: "Mamak Maju", x: -65, z: 8, action: "Eat nasi lemak (RM9)", cost: 9, message: "Nasi lemak and teh tarik. Sedap! Hunger and energy restored.", actionMs: "Makan nasi lemak (RM9)", messageMs: "Nasi lemak dan teh tarik. Sedap! Lapar dan tenaga dipulihkan." },
   { name: "Pejabat Akaun Maju", x: -25, z: -8, action: "Look around", cost: 0, message: "An accounting firm. Hired accountants work here.", actionMs: "Tinjau", messageMs: "Firma akaun. Akauntan yang diambil bekerja di sini." },
-  { name: "Taman Sentral", x: 0, z: 8, action: "Relax", cost: 0, message: "You take a breather under the palms.", actionMs: "Berehat", messageMs: "Anda berehat seketika di bawah pokok palma." },
-  { name: "Condo Lobby", x: 65, z: 8, action: "View rooms", cost: 0, message: "Room for rent: RM550 a month.", actionMs: "Lihat bilik", messageMs: "Bilik disewakan: RM550 sebulan." },
+  { name: "Taman Sentral", x: 0, z: 8, action: "Rest 30 min", cost: 0, message: "You rest under the palms. Energy restored a bit.", actionMs: "Berehat 30 minit", messageMs: "Anda berehat di bawah pokok palma. Tenaga pulih sedikit." },
+  { name: "Condo Lobby", x: 65, z: 8, action: "Sleep until morning", cost: 0, message: "Good morning! A new day begins.", actionMs: "Tidur sehingga pagi", messageMs: "Selamat pagi! Hari baharu bermula." },
 ];
 
 const columns = [[-80, -50], [-30, 30], [50, 80]];
