@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Street from "./Street";
+import { Glow, sky } from "./Sky";
 
 export const places = [
   { name: "LRT Sentral", x: -65, z: -8, action: "Check trains", cost: 0, message: "Trains run on the elevated line. Rides are coming soon.", actionMs: "Semak tren", messageMs: "Tren bergerak di landasan tinggi. Perjalanan akan datang tidak lama lagi." },
@@ -119,6 +120,45 @@ function facade(kind: "shop" | "condo" | "glass", color: string) {
   return t;
 }
 
+// Which windows are lit at night: drawn on a black map that glows when it gets dark
+function facadeLit(kind: "shop" | "condo" | "glass", color: string) {
+  const key = "lit" + kind + color;
+  const saved = cache.get(key);
+  if (saved) return saved;
+  let seed = [...key].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const warm = ["#ffd58a", "#ffe9b8", "#ffc46b", "#a9d4ff"];
+  const t = texture(256, 256, (c) => {
+    c.fillStyle = "#000";
+    c.fillRect(0, 0, 256, 256);
+    if (kind === "glass") {
+      for (let x = 0; x < 256; x += 43) for (let y = 0; y < 222; y += 32) if (rand() < 0.5) { c.fillStyle = warm[Math.floor(rand() * 4)]; c.fillRect(x + 5, y + 3, 34, 26); }
+    } else if (kind === "shop") {
+      for (const x of [22, 101, 180]) if (rand() < 0.65) {
+        c.fillStyle = warm[Math.floor(rand() * 3)];
+        c.fillRect(x + 4, 92, 46, 120);
+        c.fillStyle = "#000";
+        for (let y = 92; y < 212; y += 9) c.fillRect(x + 4, y, 46, 3);
+      }
+    } else {
+      for (const x of [18, 144]) for (const dx of [0, 30, 61]) for (const [y, h] of [[56, 34], [93, kind === "condo" ? 150 : 105]]) if (rand() < 0.45) { c.fillStyle = warm[Math.floor(rand() * 4)]; c.fillRect(x + dx + 3, y, 26, h); }
+    }
+  });
+  cache.set(key, t);
+  return t;
+}
+
+function ShopGlass({ at }: { at: [number, number, number] }) {
+  const m = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => { if (m.current) m.current.emissiveIntensity = sky.night * 0.9; });
+  return (
+    <mesh position={at}>
+      <boxGeometry args={[8, 2.5, 0.05]} />
+      <meshStandardMaterial ref={m} color="#22353f" emissive="#ffcf86" emissiveIntensity={0} />
+    </mesh>
+  );
+}
+
 function Building({ b }: { b: (typeof buildings)[number] }) {
   const condo = b.name === "Condo Lobby";
   const kind = condo ? "condo" : b.tall ? "glass" : "shop";
@@ -129,6 +169,15 @@ function Building({ b }: { b: (typeof buildings)[number] }) {
     t.repeat.set(kind === "glass" ? 3 : kind === "shop" ? 1 : 2, floors);
     return t;
   }, [kind, b.color, floors]);
+  const lit = useMemo(() => {
+    const t = facadeLit(kind, b.color).clone();
+    t.repeat.set(kind === "glass" ? 3 : kind === "shop" ? 1 : 2, floors);
+    return t;
+  }, [kind, b.color, floors]);
+  const wallMat = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    if (wallMat.current) wallMat.current.emissiveIntensity = Math.min(1.4, sky.night * 1.5);
+  });
   const sign = useMemo(
     () =>
       texture(512, 96, (c) => {
@@ -147,7 +196,7 @@ function Building({ b }: { b: (typeof buildings)[number] }) {
       {/* Upper floors hang over the five-foot way */}
       <mesh position-y={3.4 + upper / 2}>
         <boxGeometry args={[b.w, upper, b.d]} />
-        <meshStandardMaterial map={wall} roughness={kind === "glass" ? 0.25 : 0.9} metalness={kind === "glass" ? 0.3 : 0} />
+        <meshStandardMaterial ref={wallMat} map={wall} emissiveMap={lit} emissive="#ffffff" emissiveIntensity={0} roughness={kind === "glass" ? 0.25 : 0.9} metalness={kind === "glass" ? 0.3 : 0} />
       </mesh>
       {/* Ledges or balconies on every floor */}
       {Array.from({ length: floors }, (_, i) => (
@@ -160,7 +209,7 @@ function Building({ b }: { b: (typeof buildings)[number] }) {
       <Box at={[0, 1.7, 0]} size={[b.w - 0.1, 3.4, b.d - 2.6]} color="#5b5750" />
       {[1, -1].map((s) => (
         <group key={s} rotation-y={s > 0 ? 0 : Math.PI}>
-          <Box at={[0, 1.25, b.d / 2 - 1.27]} size={[8, 2.5, 0.05]} color="#22353f" />
+          <ShopGlass at={[0, 1.25, b.d / 2 - 1.27]} />
           {[-4, -1.35, 1.35, 4].map((x) => (
             <Box key={x} at={[x, 1.25, b.d / 2 - 1.22]} size={[0.1, 2.5, 0.08]} color="#c9ced0" />
           ))}
@@ -204,29 +253,52 @@ function Building({ b }: { b: (typeof buildings)[number] }) {
 }
 
 // Cars and people that keep moving along one line
-function Mover({ z, start, speed, color, person }: { z: number; start: number; speed: number; color: string; person?: boolean }) {
+function Mover({ z, start, speed, color, person, i = 0 }: { z: number; start: number; speed: number; color: string; person?: boolean; i?: number }) {
   const ref = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
+  const legL = useRef<THREE.Group>(null);
+  const legR = useRef<THREE.Group>(null);
+  const bob = useRef<THREE.Group>(null);
+  useFrame(({ clock }, delta) => {
     const g = ref.current;
     if (!g) return;
     g.position.x += speed * Math.min(delta, 0.05);
     if (g.position.x > 85) g.position.x = -85;
     if (g.position.x < -85) g.position.x = 85;
+    if (person && legL.current && legR.current && bob.current) {
+      const w = Math.sin(clock.elapsedTime * 6 + i * 1.7) * 0.55;
+      legL.current.rotation.x = w;
+      legR.current.rotation.x = -w;
+      bob.current.position.y = Math.abs(w) * 0.06;
+    }
   });
+  const skin = ["#b97f59", "#8d5a3b", "#e0b48a", "#a96f4a"][i % 4];
+  const dir = speed > 0 ? 1 : -1;
   return (
     <group ref={ref} position={[start, 0, z]}>
       {person ? (
         <group rotation-y={speed > 0 ? Math.PI / 2 : -Math.PI / 2}>
-        <>
-          <mesh position-y={0.9}>
-            <capsuleGeometry args={[0.28, 1, 4, 10]} />
-            <meshLambertMaterial color={color} />
-          </mesh>
-          <mesh position-y={1.95}>
-            <sphereGeometry args={[0.24, 12, 10]} />
-            <meshLambertMaterial color="#b97f59" />
-          </mesh>
-        </>
+          <group ref={bob}>
+            <mesh position-y={1.35} scale={[1, 1, 0.72]}>
+              <capsuleGeometry args={[0.27, 0.5, 4, 10]} />
+              <meshLambertMaterial color={color} />
+            </mesh>
+            <mesh position-y={2.02}>
+              <sphereGeometry args={[0.22, 12, 10]} />
+              <meshLambertMaterial color={skin} />
+            </mesh>
+            <mesh position={[0, 2.1, -0.03]} scale={[1, i % 3 === 0 ? 1.15 : 0.75, 1]}>
+              <sphereGeometry args={[0.235, 12, 10, 0, Math.PI * 2, 0, i % 3 === 0 ? Math.PI * 0.85 : Math.PI * 0.55]} />
+              <meshLambertMaterial color={i % 3 === 0 ? ["#7a3f7a", "#2f6f8f", "#8f1d2c"][i % 3 + (i % 2)] ?? "#7a3f7a" : "#17110e"} />
+            </mesh>
+            {[legL, legR].map((r, k) => (
+              <group key={k} ref={r} position={[0, 0.95, k ? 0.12 : -0.12]}>
+                <mesh position-y={-0.45}>
+                  <boxGeometry args={[0.2, 0.95, 0.2]} />
+                  <meshLambertMaterial color="#2d3a52" />
+                </mesh>
+              </group>
+            ))}
+          </group>
         </group>
       ) : (
         <>
@@ -235,8 +307,32 @@ function Mover({ z, start, speed, color, person }: { z: number; start: number; s
           {[-1.2, 1.2].map((x) => (
             <Box key={x} at={[x, 0.35, 0]} size={[0.7, 0.7, 1.8]} color="#1a1a1e" />
           ))}
+          {[-0.55, 0.55].map((zz) => (
+            <group key={zz}>
+              <mesh position={[dir * 1.81, 0.75, zz]}><boxGeometry args={[0.06, 0.22, 0.3]} /><meshBasicMaterial color="#fff6c4" /></mesh>
+              <mesh position={[-dir * 1.81, 0.75, zz]}><boxGeometry args={[0.06, 0.2, 0.3]} /><meshBasicMaterial color="#ff3b3b" /></mesh>
+            </group>
+          ))}
+          <Glow at={[dir * 3.2, 0.7, 0]} size={5} k={0.9} />
         </>
       )}
+    </group>
+  );
+}
+
+// Street lamps standing at the kerb of every road
+const lampSpots: [number, number][] = [];
+for (const zc of [-36, 0, 36]) for (const side of [-4.4, 4.4]) for (let x = -78; x <= 78; x += 13) if (Math.abs(Math.abs(x) - 40) > 7) lampSpots.push([x, zc + side]);
+for (const xc of [-40, 40]) for (const side of [-4.4, 4.4]) for (let z = -60; z <= 60; z += 13) if (![-36, 0, 36].some((r) => Math.abs(z - r) < 7)) lampSpots.push([xc + side, z]);
+
+function Lamp({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Box at={[0, 3, 0]} size={[0.16, 6, 0.16]} color="#3b3f46" />
+      <Box at={[0, 6.05, 0]} size={[0.9, 0.12, 0.4]} color="#3b3f46" />
+      <mesh position={[0, 5.95, 0]}><boxGeometry args={[0.7, 0.1, 0.3]} /><meshBasicMaterial color="#fff0c4" /></mesh>
+      <Glow at={[0, 5.9, 0]} size={6} k={1} />
+      <Glow at={[0, 0.2, 0]} size={13} k={0.55} color="#ffd9a0" />
     </group>
   );
 }
@@ -289,9 +385,10 @@ export default function City() {
       {["#e9e9e6", "#b02a35", "#2a5da8", "#e0a42a", "#777f88", "#1f7f72"].map((c, i) => (
         <Mover key={c} z={[-2.5, 2.5, -38.5, -33.5, 33.5, 38.5][i]} start={-60 + i * 25} speed={i % 2 ? -9 : 9} color={c} />
       ))}
-      {Array.from({ length: 8 }, (_, i) => (
-        <Mover key={i} person z={[-7.5, 7.5, -29, 29][i % 4]} start={-75 + i * 19} speed={i % 3 ? 1.6 : -1.4} color={["#c0485a", "#3b6ea5", "#f0ede4", "#6b4c9a", "#d9902f"][i % 5]} />
+      {Array.from({ length: 16 }, (_, i) => (
+        <Mover key={i} i={i} person z={[-7.5, 7.5, -29, 29][i % 4] + (i > 7 ? (i % 2 ? 0.9 : -0.9) : 0)} start={-80 + i * 10} speed={i % 3 ? 1.6 + (i % 4) * 0.2 : -1.4 - (i % 3) * 0.2} color={["#c0485a", "#3b6ea5", "#f0ede4", "#6b4c9a", "#d9902f", "#1f7f72"][i % 6]} />
       ))}
+      {lampSpots.map(([x, z]) => <Lamp key={`${x},${z}`} x={x} z={z} />)}
     </>
   );
 }
