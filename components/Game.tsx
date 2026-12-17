@@ -11,10 +11,12 @@ import { PauseMenu } from "./Screens";
 import Work, { workplaces } from "./Work";
 import { useLang } from "./lang";
 
-const pill = "rounded-full border-2 border-white/30 bg-[#14455c] font-bold text-white shadow-lg";
-const dark = "border-2 border-[#3a6f90] bg-[#0f2f4a]/90 text-white shadow-lg backdrop-blur-sm";
-const round = `${dark} grid h-12 w-12 place-items-center rounded-full text-xl`;
-const gold = "rounded-full border-2 border-[#ffe9a8] bg-[#ffc933] px-4 py-2 font-extrabold text-[#4a2c00] shadow-lg";
+// Kota Sentral look: dark glass panels, paper "ticket" cards, mint and coral accents, station-board amber digits
+const glass = "border border-white/10 bg-[#12151c]/80 text-[#eef2f6] shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-md";
+const pill = `${glass} rounded-2xl font-bold`;
+const gold = "rounded-xl bg-[#3ee6b0] px-4 py-2 font-bold text-[#06231b] shadow-lg active:scale-95";
+const iconBtn = `${glass} grid h-11 w-11 place-items-center rounded-xl text-lg active:scale-95`;
+const font = { fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif" };
 const DAYS: [string, string][] = [["Monday", "Isnin"], ["Tuesday", "Selasa"], ["Wednesday", "Rabu"], ["Thursday", "Khamis"], ["Friday", "Jumaat"], ["Saturday", "Sabtu"], ["Sunday", "Ahad"]];
 const GOAL = 100; // daily pay goal in RM
 const SHIFTS = 3; // shifts to work each day
@@ -160,96 +162,117 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <Player input={input} onNear={(name) => { setNear(name); setNote(null); }} />
       </Canvas>
 
-      <style>{"@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap');"}</style>
+      <style>{"@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap');"}</style>
+      <div className="pointer-events-none absolute inset-0" style={font}>
+        {/* Top strip: home, clock, station board, money */}
+        <div className={`${glass} pointer-events-auto absolute inset-x-3 top-3 flex items-center gap-3 rounded-2xl px-3 py-2`}>
+          <button onClick={onExit} aria-label="Main menu" className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-lg">🏠</button>
+          <div className="leading-tight">
+            <p className="text-xl font-bold tracking-tight">
+              {(() => { const h = Math.floor(mins / 60); const h12 = h % 12 === 0 ? 12 : h % 12; const mm = String(mins % 60).padStart(2, "0"); return lang === "ms" ? `${h12}:${mm} ${h < 12 ? "pg" : h < 19 ? "ptg" : "mlm"}` : `${h12}:${mm} ${h < 12 ? "AM" : "PM"}`; })()}
+            </p>
+            <p className="text-[11px] uppercase tracking-widest text-white/60">{mins >= 360 && mins < 1080 ? "☀" : "☾"} {t(DAYS[day % 7][0], DAYS[day % 7][1])} · {t("Day", "Hari")} {day + 1}</p>
+          </div>
+          <div className="mx-auto hidden gap-2 sm:flex">
+            <div className="rounded-lg bg-black/60 px-3 py-1 text-center">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-white/50">{t("Next LRT", "LRT seterusnya")}</p>
+              <p className="font-mono text-lg font-bold text-[#ffb347]">{mmss(15 - (mins % 15))}</p>
+            </div>
+            <div className="rounded-lg bg-black/60 px-3 py-1 text-center">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-white/50">{t("Shops close", "Kedai tutup")}</p>
+              <p className="font-mono text-lg font-bold text-[#ffb347]">{mins < 22 * 60 ? mmss(22 * 60 - mins) : t("CLOSED", "TUTUP")}</p>
+            </div>
+          </div>
+          <div className="ml-auto flex items-center gap-3 sm:ml-0">
+            <span className="text-sm font-bold text-[#ffd479]">★ {save.stars}</span>
+            <span className="rounded-lg bg-[#3ee6b0]/15 px-3 py-1 text-lg font-bold text-[#3ee6b0]">RM {Math.round(money).toLocaleString("en-MY")}</span>
+          </div>
+        </div>
 
-      {/* Top-left: clock, stars, money, tasks */}
-      <div className="absolute left-3 top-3 flex max-w-[60%] flex-col items-start gap-2" style={{ fontFamily: "'Baloo 2', ui-rounded, system-ui, sans-serif" }}>
-        <div className={`${dark} flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-4`}>
-          <button onClick={onExit} aria-label="Main menu" className="grid h-10 w-10 place-items-center rounded-full bg-[#2bc4b0] text-lg">🏠</button>
-          <span className="text-xl">{mins >= 360 && mins < 1080 ? "☀️" : "🌙"}</span>
-          <span className="text-xl font-extrabold">{(() => { const h = Math.floor(mins / 60); const h12 = h % 12 === 0 ? 12 : h % 12; const mm = String(mins % 60).padStart(2, "0"); return lang === "ms" ? `${h12}:${mm} ${h < 12 ? "pg" : h < 19 ? "ptg" : "mlm"}` : `${h12}:${mm} ${h < 12 ? "AM" : "PM"}`; })()}</span>
-          <span className="hidden text-sm opacity-80 sm:inline">{t(DAYS[day % 7][0], DAYS[day % 7][1])} · {t("Day", "Hari")} {day + 1}</span>
-          <span className="text-[#ffc933]">★ {save.stars}</span>
-          <span className="text-[#ffd25a]">🪙 {Math.round(money)}</span>
-        </div>
-        <div className="rounded-xl border-l-4 border-[#ffc933] bg-[#0f2f4a]/90 px-3 py-2 text-sm font-bold text-white shadow-lg">
-          {nextQuest ? `${t("Task", "Tugasan")} ${doneIds.length + 1}/3: ${t(nextQuest.en, nextQuest.ms)}` : t("✅ All tasks done today! Great job.", "✅ Semua tugasan hari ini siap! Bagus.")}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Left: ticket, needs, daily goal */}
+        <div className="pointer-events-auto absolute left-3 top-[88px] flex w-60 max-w-[55%] flex-col gap-2">
+          <div className="relative overflow-hidden rounded-xl bg-[#f3efe6] py-2 pl-4 pr-3 text-[#1b1f2a] shadow-lg">
+            <span className="absolute inset-y-0 left-0 w-1.5 bg-[#ff6b6b]" />
+            <span className="absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-[#12151c]/80" />
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#ff6b6b]">{t("Today's task", "Tugasan hari ini")} · {Math.min(3, doneIds.length + 1)}/3</p>
+            <p className="text-sm font-bold leading-snug">{nextQuest ? t(nextQuest.en, nextQuest.ms) : t("All done! Take a break.", "Semua siap! Rehatlah.")}</p>
+            <div className="mt-1 flex gap-1">{[0, 1, 2].map((i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < doneIds.length ? "bg-[#3ee6b0]" : "bg-black/15"}`} />)}</div>
+          </div>
+          <div className={`${glass} grid gap-1.5 rounded-xl p-2.5 text-[11px] font-bold uppercase tracking-wider`}>
+            {[["⚡", t("Energy", "Tenaga"), save.energy, "#ffd479"], ["🍚", t("Full", "Kenyang"), save.hunger, "#3ee6b0"]].map(([ic, lb, v, col]) => (
+              <div key={lb as string} className="flex items-center gap-2">
+                <span className="w-4 text-center">{ic}</span>
+                <span className="w-14 text-white/60">{lb}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${v}%`, background: (v as number) < 25 ? "#ff6b6b" : (col as string) }} /></div>
+              </div>
+            ))}
+            <p className={`normal-case tracking-normal ${overdue ? "text-[#ff8a8a]" : "text-white/55"}`}>{overdue ? t("⚠ Rent overdue. Pay on the phone.", "⚠ Sewa tertunggak. Bayar di telefon.") : t(`🏠 Rent covered: ${save.rentUntil - day + 1} day(s)`, `🏠 Sewa dibayar: ${save.rentUntil - day + 1} hari`)}</p>
+          </div>
+          <div className={`${glass} rounded-xl p-2.5 text-[11px]`}>
+            <div className="flex justify-between font-bold uppercase tracking-wider text-white/60"><span>{t("Shifts", "Syif")} {save.sh}/{SHIFTS}</span><span>RM{save.ea}/{GOAL}</span></div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#ffd479]" style={{ width: `${Math.min(100, (save.ea / GOAL) * 100)}%` }} /></div>
+          </div>
           <button
             onClick={() => {
               const target = nextQuest?.place || (save.job && workplaces[save.job] ? workplaces[save.job].place : "Mamak Maju");
               setHint(target);
               setTimeout(() => setHint(""), 6000);
             }}
-            className={gold}
+            className={`${gold} w-fit text-sm`}
           >
-            ➤ {t("Show place", "Tunjuk tempat")}
+            ◎ {t("Locate task", "Cari tugasan")}
           </button>
-          <span className={`${dark} rounded-full px-4 py-2 font-extrabold`}>{t("Shifts today", "Kerja hari ni")} {save.sh}/{SHIFTS}</span>
         </div>
-        <div className="rounded-full border-2 border-[#ffe9a8] bg-[#ffe08a] px-4 py-2 font-extrabold text-[#5a3a00] shadow-lg">
-          {t("Daily pay", "Gaji harian")} · RM{save.ea} / RM{GOAL}
+
+        {/* Right: view tools and zoom */}
+        <div className="pointer-events-auto absolute right-3 top-[88px] flex flex-col gap-2">
+          <button onClick={() => setLabels(!labels)} aria-label="Toggle labels" className={iconBtn}>{labels ? "🏷️" : "🚫"}</button>
+          <button onClick={() => setSound(!sound)} aria-label="Sound" className={iconBtn}>{sound ? "🔊" : "🔇"}</button>
+          <button onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch {} }} aria-label="Fullscreen" className={iconBtn}>⛶</button>
         </div>
-        <div className={`${dark} grid w-56 gap-1 rounded-2xl px-3 py-2 text-xs font-extrabold`}>
-          {[["⚡", t("Energy", "Tenaga"), save.energy, "#ffd25a"], ["🍚", t("Hunger", "Kenyang"), save.hunger, "#7ddc6a"]].map(([ic, lb, v, col]) => (
-            <div key={lb as string} className="flex items-center gap-2">
-              <span>{ic}</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full" style={{ width: `${v}%`, background: (v as number) < 25 ? "#ff6b5a" : (col as string) }} /></div>
-              <span className="w-6 text-right">{Math.round(v as number)}</span>
+        <div className={`${glass} pointer-events-auto absolute right-3 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-xl`}>
+          <button onClick={() => zoom(-6)} aria-label={t("Zoom in", "Zum masuk")} className="h-11 w-11 text-2xl active:bg-white/10">+</button>
+          <span className="h-px bg-white/10" />
+          <button onClick={() => zoom(6)} aria-label="Zoom out" className="h-11 w-11 text-2xl active:bg-white/10">−</button>
+        </div>
+
+        {/* Places sheet */}
+        {open && (
+          <div className={`${glass} pointer-events-auto absolute inset-x-3 bottom-24 mx-auto max-w-md rounded-2xl p-3`}>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">{t("Travel to", "Pergi ke")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {places.map((p) => (
+                <button key={p.name} onClick={() => go(p.x, p.z)} className="flex items-center gap-2 rounded-xl bg-white/8 px-3 py-2 text-left text-sm font-bold active:bg-white/15">
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-base">{icons[p.name]}</span>{p.name}
+                </button>
+              ))}
             </div>
-          ))}
-          <p className={overdue ? "text-[#ff8a7a]" : "opacity-70"}>{overdue ? t("⚠ Rent overdue! Pay on the phone.", "⚠ Sewa tertunggak! Bayar di telefon.") : t(`🏠 Rent paid: ${save.rentUntil - day + 1} day(s) left`, `🏠 Sewa dibayar: ${save.rentUntil - day + 1} hari lagi`)}</p>
-        </div>
-      </div>
+          </div>
+        )}
 
-      {/* Top-right: tools */}
-      <div className="absolute right-3 top-3 flex flex-col items-end gap-2" style={{ fontFamily: "'Baloo 2', ui-rounded, system-ui, sans-serif" }}>
-        <div className="flex gap-2">
-          <button onClick={() => setOpen(!open)} aria-label="Search places" className={round}>🔍</button>
-          <button onClick={() => setLabels(!labels)} aria-label="Toggle labels" className={round}>{labels ? "👁️" : "🚫"}</button>
-          <button onClick={() => setScreen("menu")} aria-label="Menu" className={round}>☰</button>
-          <button onClick={() => setSound(!sound)} aria-label="Sound" className={round}>{sound ? "🔊" : "🔇"}</button>
-          <button onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch {} }} aria-label="Fullscreen" className={round}>⛶</button>
-        </div>
-        <button onClick={() => setWarta(true)} className="rounded-full border-2 border-white bg-[#fbf0d4] px-6 py-2 text-xl font-extrabold text-[#4a2c00] shadow-lg">📰 Warta</button>
-        <span className={`${dark} rounded-full px-5 py-1.5 font-extrabold`}>🗓️ {t(DAYS[day % 7][0], DAYS[day % 7][1])}</span>
-        <div className={`${dark} rounded-2xl px-4 py-1.5 text-right`}>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#ffc933]">{t("Next LRT", "LRT seterusnya")}</p>
-          <p className="text-xl font-extrabold">{mmss(15 - (mins % 15))}</p>
-        </div>
-        <div className={`${dark} rounded-2xl px-4 py-1.5 text-right`}>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#ffc933]">{t("Shops close", "Kedai tutup")}</p>
-          <p className="text-xl font-extrabold">{mins < 22 * 60 ? mmss(22 * 60 - mins) : t("Closed", "Tutup")}</p>
-        </div>
-      </div>
-
-      {/* Right middle: phone */}
-      <button onClick={() => setPhone(true)} aria-label="Phone" className="absolute bottom-52 right-4 grid h-14 w-14 place-items-center rounded-2xl border-2 border-[#ffe9a8] bg-[#ffc933] text-2xl shadow-lg">📱</button>
-
-      {/* Zoom and travel */}
-      <div className="absolute bottom-6 right-4 flex flex-col items-end gap-2">
-        {open &&
-          places.map((p) => (
-            <button key={p.name} onClick={() => go(p.x, p.z)} className={`${dark} rounded-full px-4 py-2 font-bold`}>
-              {icons[p.name]} {p.name}
+        {/* Bottom dock */}
+        <div className={`${glass} pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-end gap-1 rounded-3xl px-2 py-2`}>
+          {([
+            ["📱", t("Phone", "Telefon"), () => setPhone(true)],
+            ["🧭", t("Travel", "Pergi"), () => setOpen(!open)],
+            ["📰", t("News", "Warta"), () => setWarta(true)],
+            ["☰", t("Menu", "Menu"), () => setScreen("menu")],
+          ] as [string, string, () => void][]).map(([ic, lb, fn], i) => (
+            <button key={lb} onClick={fn} aria-label={lb} className={`flex w-16 flex-col items-center gap-0.5 rounded-2xl py-1.5 active:scale-95 ${i === 1 && open ? "bg-[#3ee6b0] text-[#06231b]" : "hover:bg-white/10"}`}>
+              <span className="text-xl leading-none">{ic}</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider">{lb}</span>
             </button>
           ))}
-        <button onClick={() => zoom(-6)} aria-label={t("Zoom in", "Zum masuk")} className={`${round} h-11 w-11 text-2xl`}>+</button>
-        <button onClick={() => zoom(6)} aria-label="Zoom out" className={`${round} h-11 w-11 text-2xl`}>−</button>
-        <button onClick={() => setOpen(!open)} className="grid h-20 w-20 place-items-center rounded-full border-4 border-[#aef3e6] bg-[#27b9a4] text-center text-sm font-extrabold leading-tight text-white shadow-xl">
-          <span className="text-2xl">🧭</span>
-          <span className="-mt-3">{t("Go", "Pergi")}</span>
-        </button>
+        </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-40 mx-auto flex w-fit max-w-[70%] flex-col items-center gap-2">
-        {note && <p className="rounded-xl bg-[#faf7f0] px-4 py-2 text-[#14213D]">{t(note[0], note[1])}</p>}
+      <div className="absolute inset-x-0 bottom-28 mx-auto flex w-fit max-w-[70%] flex-col items-center gap-2" style={font}>
+        {note && !open && <p className="rounded-xl bg-[#f3efe6] px-4 py-2 text-sm font-bold text-[#1b1f2a] shadow-lg">{t(note[0], note[1])}</p>}
         {near && save.job && workplaces[save.job]?.place === near && (
           <button onClick={() => startShift(save.job)} className={`${pill} px-6 py-3`}>🚪 {t("Start shift", "Mula syif")}</button>
         )}
         {place && (
-          <button onClick={act} className="rounded-full bg-[#ffc933] px-6 py-3 font-bold text-[#4a2c00] shadow-lg">
+          <button onClick={act} className="rounded-2xl bg-[#ffd479] px-6 py-3 font-bold text-[#3a2600] shadow-lg active:scale-95">
             {icons[place.name]} {t(place.action, place.actionMs)}
           </button>
         )}
@@ -264,20 +287,21 @@ export default function Game({ onExit }: { onExit: () => void }) {
         onPointerMove={steer}
         onPointerUp={release}
         onPointerCancel={release}
-        className="absolute bottom-6 left-6 grid h-28 w-28 place-items-center rounded-full border-2 border-white bg-black/30"
+        className="absolute bottom-6 left-5 grid h-28 w-28 place-items-center rounded-full border border-white/20 bg-[#12151c]/60 backdrop-blur-sm"
       >
         <div className="h-10 w-10 rounded-full bg-white/80" />
       </div>
       {warta && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4" onClick={() => setWarta(false)}>
-          <div className="w-full max-w-sm rounded-3xl border-4 border-[#e8d9ae] bg-[#fbf0d4] p-4 text-[#3a2a10]" onClick={(e) => e.stopPropagation()}>
-            <p className="text-center text-2xl font-extrabold">📰 Warta Sentral</p>
+          <div className={`${glass} w-full max-w-sm rounded-3xl p-4`} style={font} onClick={(e) => e.stopPropagation()}>
+            <p className="text-center text-[11px] font-bold uppercase tracking-[0.3em] text-[#3ee6b0]">{t("City bulletin", "Warta bandar")}</p>
+            <p className="text-center text-2xl font-bold">Warta Sentral</p>
             {[
               ["Kopitiam Sentral needs baristas and crew. Work shifts at Mamak Maju!", "Kopitiam Sentral perlukan barista dan krew. Buat syif di Mamak Maju!"],
               ["Kedai 24J is hiring cashiers. Learn to give the right change.", "Kedai 24J mencari juruwang. Belajar beri baki yang betul."],
               ["Pejabat Akaun Maju: accountants wanted (Accounting degree).", "Pejabat Akaun Maju: akauntan diperlukan (ijazah Perakaunan)."],
               ["Universities open for entrance exams. Check the phone, Campus tab.", "Universiti buka peperiksaan kemasukan. Semak telefon, tab Kampus."],
-            ].map(([en, ms], i) => <p key={i} className="mt-3 rounded-xl bg-white/70 p-2 text-sm">• {t(en, ms)}</p>)}
+            ].map(([en, ms], i) => <p key={i} className="mt-3 rounded-xl bg-white/10 p-2 text-sm">• {t(en, ms)}</p>)}
             <button className={`${gold} mt-4 w-full`} onClick={() => setWarta(false)}>{t("Close", "Tutup")}</button>
           </div>
         </div>
