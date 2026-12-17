@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Figure, Label, Room, Stage, chip, gold, pick, pill, rnd, useSim } from "./Workplace";
+import { Box, Clock, Cyl, Figure, Label, Plant, Room, Stage, chip, gold, pick, pill, rnd, useSim } from "./Workplace";
 import { useLang } from "./lang";
 
 type End = (score: number) => void;
@@ -80,55 +80,81 @@ export default function Pejabat({ end, quit }: { end: End; quit: () => void }) {
   const cur = s.cur;
   const pool = accounts.map((a) => a.id);
   return (
-    <div className="absolute inset-0">
+    <div className="u-root">
       <Stage>
-        <Room w={16} d={10} floor="#aeb7bd" wall="#e9eef2">
-          <Label text="PEJABAT AKAUN MAJU" at={[0, 4.0, -4.85]} scale={3} color="#244a6b" />
-          <Box at={[-1, 0.75, -1]} size={[5, 0.15, 2.2]} color="#7a5a3a" />
-          {[[-3, -1.6], [1, -1.6], [-3, -0.4], [1, -0.4]].map(([x, z], i) => <Box key={i} at={[x, 0.37, z]} size={[0.15, 0.74, 0.15]} color="#5a4228" />)}
-          <Box name="monitor" at={[-1, 1.55, -1.5]} size={[1.6, 1.0, 0.12]} color={s.form ? "#4aa3d8" : "#222"} onClick={open} />
-          <Label text={t("Accounting app", "Aplikasi akaun")} at={[-1, 2.4, -1.5]} scale={0.9} color={cur ? "#2e7d4f" : "#14455c"} />
+        <Room w={16} d={10} kind="office">
+          <Box at={[0, 3.9, -4.84]} size={[8, 0.9, 0.1]} color="#244a6b" />
+          <Label text="PEJABAT AKAUN MAJU" at={[0, 3.9, -4.7]} scale={3} color="#244a6b" />
+          <Clock at={[5.5, 3.2, -4.8]} />
+          {/* whiteboard with a chart */}
+          <Box at={[-4.8, 2.7, -4.86]} size={[3.4, 1.8, 0.06]} color="#fbfbfb" />
+          {[0.4, 0.8, 0.55, 1.1].map((h, i) => <Box key={i} at={[-5.7 + i * 0.6, 2.0 + h / 2, -4.8]} size={[0.35, h, 0.04]} color={["#2f7fc1", "#17a673", "#f2c21b", "#d4492f"][i]} />)}
+          {/* filing cabinets and binders */}
+          {[-7.2, -6.2].map((x) => <Box key={x} at={[x, 0.9, -4.3]} size={[0.9, 1.8, 0.8]} color="#8a949b" metal={0.4} />)}
+          {[0.5, 1.2, 1.7].map((y) => [-7.2, -6.2].map((x) => <Box key={`${x}${y}`} at={[x, y, -3.88]} size={[0.7, 0.04, 0.03]} color="#d9dde0" />))}
+          {Array.from({ length: 8 }, (_, i) => <Box key={i} at={[-1.5 + i * 0.22, 2.35, -4.4]} size={[0.16, 0.6, 0.4]} color={["#2f7fc1", "#17a673", "#f2c21b", "#d4492f"][i % 4]} />)}
+          <Box at={[-0.8, 2.0, -4.4]} size={[2.2, 0.06, 0.5]} color="#7a5a3a" />
+          <Plant at={[7.2, 0, -4]} />
+          <Cyl at={[7, 0.8, 1]} r={0.25} h={1.6} color="#dfe6ea" />
+          <Cyl at={[7, 1.75, 1]} r={0.2} h={0.4} color="#8fcdee" opacity={0.7} />
+          {/* the desk */}
+          <Box at={[-1, 0.75, -1]} size={[5, 0.12, 2.2]} color="#9a7048" rough={0.4} />
+          <Box at={[-3.3, 0.37, -1]} size={[0.12, 0.74, 2.0]} color="#6f4f30" />
+          <Box at={[1.3, 0.37, -1]} size={[0.12, 0.74, 2.0]} color="#6f4f30" />
+          <Box at={[-1, 0.5, -1.9]} size={[4.8, 0.7, 0.05]} color="#6f4f30" />
+          <Box name="monitor" at={[-1.4, 1.55, -1.5]} size={[1.4, 0.85, 0.08]} color={s.form ? "#bfe6fb" : "#1b1f23"} glow={s.form ? "#4aa3d8" : undefined} onClick={open} />
+          <Box at={[-1.4, 1.0, -1.5]} size={[0.15, 0.3, 0.1]} color="#2b2f33" />
+          <Box at={[0.3, 1.5, -1.5]} size={[1.0, 0.7, 0.08]} color="#1b1f23" rot={[0, -0.3, 0]} />
+          <Box at={[-1.4, 0.83, -0.9]} size={[0.9, 0.04, 0.3]} color="#2b2f33" />
+          <Box at={[-0.6, 0.83, -0.9]} size={[0.12, 0.04, 0.18]} color="#2b2f33" />
+          <Box at={[-2.6, 0.9, -1.1]} size={[0.4, 0.07, 0.3]} color="#444" />
+          <Cyl at={[-2.9, 0.9, -1.6]} r={0.09} h={0.16} color="#faf7f0" />
+          <Cyl at={[0.9, 1.0, -1.6]} r={0.05} r2={0.12} h={0.5} color="#f2c21b" />
+          <Label text={t("Accounting app", "Aplikasi akaun")} at={[-1.4, 2.5, -1.5]} scale={0.9} color={cur ? "#2e7d4f" : "#14455c"} />
           <Box name="tray" at={[2.5, 1.0, -1.1]} size={[1.3, 0.35, 0.9]} color="#d9c7a3" onClick={pull} />
-          {s.n < TOTAL && [0, 1, 2].slice(0, Math.min(3, TOTAL - s.n)).map((k) => <Box key={k} at={[2.5, 1.25 + k * 0.05, -1.1]} size={[1.0, 0.04, 0.7]} color="#ffffff" />)}
+          {s.n < TOTAL && [0, 1, 2].slice(0, Math.min(3, TOTAL - s.n)).map((k) => <Box key={k} at={[2.5, 1.22 + k * 0.05, -1.1]} size={[1.0, 0.04, 0.7]} color="#ffffff" />)}
           <Label text={`${t("Document tray", "Dulang dokumen")} (${Math.max(0, TOTAL - s.n - (cur ? 1 : 0))})`} at={[2.5, 2.0, -1.1]} scale={0.9} color={!cur && s.n < TOTAL ? "#2e7d4f" : "#14455c"} />
-          <Figure at={[-1, 0, 0.7]} sit shirt="#244a6b" />
-          <Figure at={[5.5, 0, -2.6]} shirt="#8f1d2c" skin="#e0b48a" />
-          <Label text={t("Manager", "Pengurus")} at={[5.5, 2.7, -2.6]} scale={0.7} />
-          <Box at={[-6.8, 1.2, -3]} size={[1.2, 2.4, 1.2]} color="#8a949b" />
+          {/* chair and the accountant */}
+          <Cyl at={[-1.4, 0.5, 0.9]} r={0.4} h={0.1} color="#2b2f33" />
+          <Box at={[-1.4, 1.1, 1.3]} size={[0.8, 1.0, 0.1]} color="#2b2f33" />
+          <Cyl at={[-1.4, 0.25, 0.9]} r={0.06} h={0.5} color="#8a949b" metal={0.7} />
+          <Figure at={[-1.4, 0, 0.7]} rot={Math.PI} sit shirt="#244a6b" apron={undefined} />
+          <Figure at={[5.5, 0, -2.6]} rot={-0.6} shirt="#e9eef2" pants="#1f2a3a" tie="#8f1d2c" skin="#e0b48a" />
+          <Label text={t("Manager", "Pengurus")} at={[5.5, 2.9, -2.6]} scale={0.7} />
         </Room>
       </Stage>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 text-white">
-        <div className={`${pill} px-3 py-2`}>📒 {Math.min(s.n, TOTAL)}/{TOTAL} · {t("Cash", "Tunai")} {rm(cash())}</div>
-        <button onClick={quit} className={`${pill} pointer-events-auto px-3 py-2 text-sm`}>✕ {t("Quit (no pay)", "Berhenti (tiada gaji)")}</button>
+      <div className="u-top">
+        <div className="u-pill">📒 {Math.min(s.n, TOTAL)}/{TOTAL} · {t("Cash", "Tunai")} {rm(cash())}</div>
+        <button onClick={quit} className="u-pill u-quit">✕ {t("Quit (no pay)", "Berhenti (tiada gaji)")}</button>
       </div>
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70%] max-w-md flex-col gap-2 overflow-y-auto rounded-t-3xl border-2 border-white/30 bg-[#1b546f] p-3 text-white">
-        <p className="rounded-xl bg-[#faf7f0] p-2 text-center text-sm text-[#14213D]">
+      <div className="u-sheet">
+        <p className="u-paper c">
           {s.msg || (s.stage !== "docs" ? t("The manager wants a quick report. Check your books.", "Pengurus mahu laporan ringkas. Semak buku anda.") : cur ? t("Read the document, then tap the monitor to record the entry.", "Baca dokumen, kemudian ketik monitor untuk rekod catatan.") : t("Tap the document tray to take the next document.", "Ketik dulang dokumen untuk ambil dokumen seterusnya."))}
         </p>
         {cur && s.stage === "docs" && (
-          <div className="rounded-xl bg-white p-3 text-[#14213D] shadow">
-            <p className="text-xs font-bold uppercase opacity-60">📄 {t("Document", "Dokumen")} {s.n + 1}</p>
+          <div className="u-doc">
+            <p className="u-tag">📄 {t("Document", "Dokumen")} {s.n + 1}</p>
             <p>{t(cur.d.en, cur.d.ms)}</p>
-            <p className="mt-1 text-lg font-extrabold">{t("Amount", "Jumlah")}: {rm(cur.amount)}</p>
+            <p className="u-amt">{t("Amount", "Jumlah")}: {rm(cur.amount)}</p>
           </div>
         )}
         {s.form && cur && (
-          <div className="rounded-xl bg-black/30 p-2">
-            <p className="text-sm font-bold text-[#ffc933]">{t("Journal entry", "Catatan jurnal")}</p>
-            <p className="mt-1 text-xs">{t("Debit (receives / increases)", "Debit (terima / bertambah)")}</p>
-            <div className="grid grid-cols-4 gap-1">{pool.map((id) => <button key={id} className={`${chip} text-[11px] ${s.dr === id ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { s.dr = id; bump(); }}>{nameOf(id, t)}</button>)}</div>
-            <p className="mt-1 text-xs">{t("Credit (gives / decreases)", "Kredit (beri / berkurang)")}</p>
-            <div className="grid grid-cols-4 gap-1">{pool.map((id) => <button key={id} className={`${chip} text-[11px] ${s.cr === id ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { s.cr = id; bump(); }}>{nameOf(id, t)}</button>)}</div>
-            <input inputMode="numeric" value={s.amt} placeholder={t("Amount (RM)", "Jumlah (RM)")} onChange={(e) => { s.amt = e.target.value.replace(/\D/g, ""); bump(); }} className="mt-2 w-full rounded-lg bg-white p-2 text-[#14213D]" />
-            <button className={`${gold} mt-2 w-full !py-2`} onClick={post}>{t("Post entry", "Rekod catatan")}</button>
+          <div className="u-info">
+            <p className="u-mint b">{t("Journal entry", "Catatan jurnal")}</p>
+            <p className="u-xs">{t("Debit (receives / increases)", "Debit (terima / bertambah)")}</p>
+            <div className="u-g4">{pool.map((id) => <button key={id} className={`u-chip s ${s.dr === id ? "on" : ""}`} onClick={() => { s.dr = id; bump(); }}>{nameOf(id, t)}</button>)}</div>
+            <p className="u-xs">{t("Credit (gives / decreases)", "Kredit (beri / berkurang)")}</p>
+            <div className="u-g4">{pool.map((id) => <button key={id} className={`u-chip s ${s.cr === id ? "on" : ""}`} onClick={() => { s.cr = id; bump(); }}>{nameOf(id, t)}</button>)}</div>
+            <input inputMode="numeric" value={s.amt} placeholder={t("Amount (RM)", "Jumlah (RM)")} onChange={(e) => { s.amt = e.target.value.replace(/\D/g, ""); bump(); }} className="u-input" />
+            <button className="u-main w sm m2" onClick={post}>{t("Post entry", "Rekod catatan")}</button>
           </div>
         )}
         {s.stage !== "docs" && (
-          <div className="rounded-xl bg-black/30 p-2 text-sm">
-            <p className="mb-1 font-bold text-[#ffc933]">
+          <div className="u-info">
+            <p className="u-mint b">
               {s.stage === "q1" ? t(`Opening cash was ${rm(OPEN_CASH)}. What is the cash balance now?`, `Tunai awal ${rm(OPEN_CASH)}. Berapa baki tunai sekarang?`) : t("What is the net profit? (Sales minus rent and salaries)", "Berapa untung bersih? (Jualan tolak sewa dan gaji)")}
             </p>
-            <div className="grid grid-cols-3 gap-1">{s.opts.map((v) => <button key={v} className={chip} onClick={() => answer(v)}>{rm(v)}</button>)}</div>
+            <div className="u-g3">{s.opts.map((v) => <button key={v} className="u-chip" onClick={() => answer(v)}>{rm(v)}</button>)}</div>
           </div>
         )}
       </div>

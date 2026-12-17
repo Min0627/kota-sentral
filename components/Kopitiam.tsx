@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Box, Figure, Label, Room, Stage, chip, gold, pick, pill, rnd, useSim, type V3 } from "./Workplace";
+import { Box, Clock, Cyl, Figure, Label, Plant, Room, RoundTable, Stage, Stool, WallFan, chip, gold, pick, pill, rnd, tex, tiles, useSim } from "./Workplace";
 import { useLang } from "./lang";
 
 type End = (score: number) => void;
@@ -41,14 +41,14 @@ const baseColor: Record<string, string> = { kopi: "#3b2314", teh: "#c58a3a", mil
 function Recipe({ close }: { close: () => void }) {
   const { t } = useLang();
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 p-3" onClick={close}>
-      <div className="max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-white/30 bg-[#faf7f0] p-4 text-[#14213D]">
-        <p className="mb-2 text-xl font-extrabold">📋 {t("Drink recipes", "Resepi air")}</p>
+    <div className="u-overlay" onClick={close}>
+      <div className="u-card paper">
+        <p className="u-h">📋 {t("Drink recipes", "Resepi air")}</p>
         {menu.map((d) => (
           <p key={d.name}><b>{d.name}</b> = {t(...names[d.base])} + {t(...names[d.sweet])}{d.pull ? t(" + pull the cup", " + tarik cawan") : ""}</p>
         ))}
-        <p className="mt-2 text-sm">{t("No word = hot water. 'Ais' = ice instead of hot water. 'Kosong' = no sugar. Tap the cup to pull.", "Tiada perkataan = air panas. 'Ais' = guna ais, bukan air panas. 'Kosong' = tiada gula. Ketik cawan untuk tarik.")}</p>
-        <p className="mt-2 text-center text-sm opacity-60">{t("Tap to close", "Ketik untuk tutup")}</p>
+        <p className="u-p">{t("No word = hot water. 'Ais' = ice instead of hot water. 'Kosong' = no sugar. Tap the cup to pull.", "Tiada perkataan = air panas. 'Ais' = guna ais, bukan air panas. 'Kosong' = tiada gula. Ketik cawan untuk tarik.")}</p>
+        <p className="u-p u-dim">{t("Tap to close", "Ketik untuk tutup")}</p>
       </div>
     </div>
   );
@@ -58,13 +58,13 @@ function Hud({ left, quit, children, recipe }: { left: string; quit: () => void;
   const { t } = useLang();
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 text-white">
-        <div className={`${pill} px-3 py-2`}>{left}</div>
-        <button onClick={quit} className={`${pill} pointer-events-auto px-3 py-2 text-sm`}>✕ {t("Quit (no pay)", "Berhenti (tiada gaji)")}</button>
+      <div className="u-top">
+        <div className="u-pill">{left}</div>
+        <button onClick={quit} className="u-pill u-quit">✕ {t("Quit (no pay)", "Berhenti (tiada gaji)")}</button>
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3">
+      <div className="u-bottom">
         {children}
-        {recipe && <button onClick={recipe} className={`${pill} px-4 py-2`}>📋 {t("Recipes", "Resepi")}</button>}
+        {recipe && <button onClick={recipe} className="u-pill">📋 {t("Recipes", "Resepi")}</button>}
       </div>
     </>
   );
@@ -72,21 +72,37 @@ function Hud({ left, quit, children, recipe }: { left: string; quit: () => void;
 
 /* ---- the shop itself ---- */
 function Kopitiam({ children }: { children?: React.ReactNode }) {
+  const top = tex("marble", tiles("#f1eee8", "#e6e2da", "#d2cec6"), 5, 1);
   return (
-    <Room w={16} d={10} floor="#c9b79c" wall="#e8dcc2">
-      <Box at={[-0.4, 0.55, -3.6]} size={[10.6, 1.1, 1.4]} color="#8b5a2b" />
-      <Box at={[-0.4, 1.12, -3.6]} size={[10.8, 0.08, 1.5]} color="#d9c7a3" />
-      <Label text="KOPITIAM SENTRAL" at={[0, 4.0, -4.85]} scale={3} color="#8f1d2c" />
-      {[[4.8, 1.4], [6.4, 3.6], [-5, 3]].map(([x, z], i) => (
+    <Room w={16} d={10} kind="kopitiam">
+      {/* the drinks counter */}
+      <Box at={[-0.4, 0.55, -3.6]} size={[10.6, 1.1, 1.4]} color="#7a4a24" />
+      <Box at={[-0.4, 0.55, -2.88]} size={[10.4, 0.9, 0.04]} color="#2f7d6a" />
+      <Box at={[-0.4, 1.13, -3.6]} size={[10.8, 0.08, 1.5]} color="#ffffff" map={top} rough={0.25} />
+      <Box at={[-0.4, 3.35, -4.8]} size={[11.2, 0.12, 0.45]} color="#7a4a24" />
+      {[-5, -3.6, -2.2, -0.8, 0.6, 2, 3.4, 4.8].map((x) => <Cyl key={x} at={[x, 3.5, -4.8]} r={0.17} r2={0.13} h={0.22} color="#faf7f0" />)}
+      <Box at={[-0.4, 4.15, -4.82]} size={[7, 0.9, 0.08]} color="#8f1d2c" />
+      <Label text="KOPITIAM SENTRAL" at={[-0.4, 4.15, -4.7]} scale={2.6} color="#8f1d2c" />
+      {/* menu board */}
+      <Box at={[6.1, 2.6, -4.86]} size={[3.2, 2.2, 0.08]} color="#1f3a33" />
+      <Box at={[6.1, 2.6, -4.8]} size={[3.3, 2.3, 0.04]} color="#8a5a2b" />
+      {[["Kopi O  RM2.20", 3.3], ["Teh O  RM2.00", 2.85], ["Milo  RM3.00", 2.4], ["Teh tarik  RM2.50", 1.95]].map(([tx, y]) => <Label key={tx as string} text={tx as string} at={[6.1, y as number, -4.7]} scale={0.75} color="#1f3a33" />)}
+      <WallFan at={[-6, 3.4, -4.8]} />
+      <WallFan at={[-3, 3.4, -4.8]} />
+      <Clock at={[2.2, 4.2, -4.8]} />
+      <Plant at={[-7.2, 0, -4]} />
+      <Plant at={[-7.2, 0, 4.4]} s={0.9} />
+      {/* tables and stools */}
+      {[[4.8, 1.4], [6.4, 3.6], [-5, 3], [1.2, 3.6]].map(([x, z], i) => (
         <group key={i}>
-          <Box at={[x, 0.8, z]} size={[1.6, 0.1, 1.2]} color="#e8e4da" />
-          <Box at={[x, 0.4, z]} size={[0.2, 0.8, 0.2]} color="#777" />
-          <Box at={[x - 1.1, 0.3, z]} size={[0.45, 0.6, 0.45]} color="#c62f2f" />
-          <Box at={[x + 1.1, 0.3, z]} size={[0.45, 0.6, 0.45]} color="#c62f2f" />
+          <RoundTable at={[x, 0, z]} />
+          <Stool at={[x - 0.6, 0, z - 0.9]} />
+          <Stool at={[x + 0.9, 0, z + 0.2]} />
+          <Cyl at={[x + 0.25, 0.93, z + 0.1]} r={0.1} r2={0.08} h={0.18} color="#faf7f0" />
         </group>
       ))}
-      <Figure at={[3.7, 0, 1.4]} sit shirt="#6b4c9a" />
-      <Figure at={[5.3, 0, 3.6]} sit shirt="#c0485a" skin="#e0b48a" />
+      <Figure at={[5.7, 0, 1.6]} rot={-1.57} sit shirt="#6b4c9a" />
+      <Figure at={[7.3, 0, 3.8]} rot={-1.57} sit shirt="#c0485a" skin="#e0b48a" hijab="#7a3f7a" />
       {children}
     </Room>
   );
@@ -163,16 +179,19 @@ export function Barista({ end, quit }: { end: End; quit: () => void }) {
   const milk = c.sweet === "pekat" || c.sweet === "cair";
   const layers = [c.base, c.sweet, c.temp].filter(Boolean).length;
   return (
-    <div className="absolute inset-0">
+    <div className="u-root">
       <Stage>
         <Kopitiam>
           {stations.map((st, i) => (
             <group key={st.id}>
-              <Box name={st.id} at={[stationX(i), 1.62, -3.95]} size={[0.75, 0.9, 0.7]} color={st.color} onClick={() => tapStation(st.id)} />
+              <group name={st.id} position={[stationX(i), 1.62, -3.95]} onClick={(e) => { e.stopPropagation(); tapStation(st.id); }}>
+                <mesh castShadow><cylinderGeometry args={[0.36, 0.34, 0.8, 20]} /><meshStandardMaterial color={st.color} roughness={0.5} /></mesh>
+                <mesh position={[0, 0.46, 0]} castShadow><cylinderGeometry args={[0.38, 0.38, 0.1, 20]} /><meshStandardMaterial color="#d8d8d8" metalness={0.7} roughness={0.3} /></mesh>
+              </group>
               <Label text={t(st.en, st.ms)} at={[stationX(i), 2.5, -3.95]} scale={0.8} />
             </group>
           ))}
-          <Box name="bin" at={[5.5, 0.6, -3.6]} size={[0.8, 1.2, 0.8]} color="#555" onClick={() => { s.cup = emptyCup(); say(t("Cup thrown away.", "Cawan dibuang.")); }} />
+          <Cyl name="bin" at={[5.5, 0.6, -3.6]} r={0.42} r2={0.36} h={1.2} color="#4a5258" onClick={() => { s.cup = emptyCup(); say(t("Cup thrown away.", "Cawan dibuang.")); }} />
           <Label text={t("Bin", "Tong sampah")} at={[5.5, 1.7, -3.6]} scale={0.8} />
           {c.has && (
             <group position={[-0.4, 1.5, -3.1]}>
@@ -200,7 +219,7 @@ export function Barista({ end, quit }: { end: End; quit: () => void }) {
         </Kopitiam>
       </Stage>
       <Hud left={`☕ ${s.resolved}/${BARISTA_TOTAL} · ✅ ${s.correct}`} quit={quit} recipe={() => setRecipe(true)}>
-        <p className={`${pill} px-4 py-2 text-center text-sm`}>
+        <p className="u-pill u-msg">
           {s.msg || t("Tap a customer's drink order, build it from the counter, then tap the customer.", "Lihat order pelanggan, buat air dari kaunter, kemudian ketik pelanggan.")}
         </p>
       </Hud>
@@ -301,7 +320,7 @@ export function Crew({ end, quit }: { end: End; quit: () => void }) {
   const D = s.draft;
   const barX = -3, kitX = 2;
   return (
-    <div className="absolute inset-0">
+    <div className="u-root">
       <Stage>
         <Kopitiam>
           <Box name="drinks" at={[barX, 1.5, -3.8]} size={[2, 0.8, 0.9]} color="#9aa5ad" onClick={() => collect("drink")} />
@@ -323,27 +342,27 @@ export function Crew({ end, quit }: { end: End; quit: () => void }) {
         </Kopitiam>
       </Stage>
       <Hud left={`🍽️ ${s.resolved}/${CREW_TOTAL} · ✅ ${s.correct}`} quit={quit}>
-        {s.tray.length > 0 && <p className={`${pill} px-4 py-2 text-xs`}>🧺 {s.tray.map((x) => `${t("T", "M")}${x.seat + 1}: ${x.label}`).join(" · ")}</p>}
-        <p className={`${pill} px-4 py-2 text-center text-sm`}>
+        {s.tray.length > 0 && <p className="u-pill u-msg small">🧺 {s.tray.map((x) => `${t("T", "M")}${x.seat + 1}: ${x.label}`).join(" · ")}</p>}
+        <p className="u-pill u-msg">
           {s.msg || t("Tap a customer to take their order. Collect from Drinks and Kitchen, then tap their table.", "Ketik pelanggan untuk ambil order. Ambil dari Air dan Dapur, kemudian ketik meja mereka.")}
         </p>
       </Hud>
       {padCust && (
-        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto max-w-md rounded-t-3xl border-2 border-white/30 bg-[#1b546f] p-3 text-white">
-          <p className="rounded-xl bg-[#faf7f0] p-2 text-[#14213D]">🗣️ {t("Table", "Meja")} {padCust.seat + 1}: “{orderName(padCust.order)}, {padCust.food}”</p>
-          <div className="mt-2 grid grid-cols-4 gap-1">
-            {menu.map((m) => <button key={m.name} className={`${chip} text-xs ${D.drink === m.name ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { D.drink = m.name; bump(); }}>{m.name}</button>)}
+        <div className="u-sheet over">
+          <p className="u-paper">🗣️ {t("Table", "Meja")} {padCust.seat + 1}: “{orderName(padCust.order)}, {padCust.food}”</p>
+          <div className="u-g4 m2">
+            {menu.map((m) => <button key={m.name} className={`u-chip ${D.drink === m.name ? "on" : ""}`} onClick={() => { D.drink = m.name; bump(); }}>{m.name}</button>)}
           </div>
-          <div className="mt-1 flex gap-1">
-            <button className={`${chip} flex-1 text-xs ${D.kosong ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { D.kosong = !D.kosong; bump(); }}>Kosong</button>
-            <button className={`${chip} flex-1 text-xs ${D.ais ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { D.ais = !D.ais; bump(); }}>Ais</button>
+          <div className="u-flex m1">
+            <button className={`u-chip f1 ${D.kosong ? "on" : ""}`} onClick={() => { D.kosong = !D.kosong; bump(); }}>Kosong</button>
+            <button className={`u-chip f1 ${D.ais ? "on" : ""}`} onClick={() => { D.ais = !D.ais; bump(); }}>Ais</button>
           </div>
-          <div className="mt-1 grid grid-cols-4 gap-1">
-            {foods.map((f) => <button key={f} className={`${chip} text-xs ${D.food === f ? "!bg-[#ffc933] !text-[#4a2c00]" : ""}`} onClick={() => { D.food = f; bump(); }}>{f}</button>)}
+          <div className="u-g4 m1">
+            {foods.map((f) => <button key={f} className={`u-chip ${D.food === f ? "on" : ""}`} onClick={() => { D.food = f; bump(); }}>{f}</button>)}
           </div>
-          <div className="mt-2 flex gap-2">
-            <button className={`${chip} flex-1`} onClick={() => { s.pad = null; bump(); }}>{t("Cancel", "Batal")}</button>
-            <button className={`${gold} flex-[2] !py-2`} onClick={submit}>{t("Send to kitchen", "Hantar ke dapur")}</button>
+          <div className="u-flex m2">
+            <button className="u-chip f1" onClick={() => { s.pad = null; bump(); }}>{t("Cancel", "Batal")}</button>
+            <button className="u-main f2 sm" onClick={submit}>{t("Send to kitchen", "Hantar ke dapur")}</button>
           </div>
         </div>
       )}

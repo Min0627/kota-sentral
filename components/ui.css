@@ -1,0 +1,63 @@
+/* Kota Sentral screens: workplaces, work cards and the pause menu. Plain CSS (no Tailwind needed). */
+.u-root, .u-work { position: absolute; inset: 0; font-family: "Space Grotesk", system-ui, sans-serif; color: #eef2f6; }
+.u-work { z-index: 30; background: #cfe8f2; }
+.u-root *, .u-overlay *, .u-work * { box-sizing: border-box; }
+.u-root button, .u-overlay button, .u-sheet button { font-family: inherit; cursor: pointer; }
+.u-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: 12px; pointer-events: none; }
+.u-pill { background: #10131b; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); border-radius: 14px; padding: 8px 14px; font-weight: 700; color: #fff; }
+.u-pill.u-quit { pointer-events: auto; font-size: 13px; cursor: pointer; }
+.u-pill.u-msg { text-align: center; font-size: 14px; max-width: min(460px, 92vw); }
+.u-pill.small { font-size: 12px; }
+.u-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; }
+.u-sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 460px; max-height: 72%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #10131b; border: 1px solid rgba(255, 255, 255, 0.16); border-bottom: 0; border-radius: 22px 22px 0 0; color: #eef2f6; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4); }
+.u-sheet.over { z-index: 10; }
+.u-paper { margin: 0; border-radius: 12px; background: #f3efe6; color: #1b1f2a; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.u-paper.c { text-align: center; }
+.u-info { border-radius: 12px; background: rgba(255, 255, 255, 0.08); padding: 8px 10px; font-size: 14px; }
+.u-info p { margin: 0; }
+.u-doc { border-radius: 12px; background: #fff; color: #1b1f2a; padding: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+.u-doc p { margin: 0; }
+.u-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; }
+.u-amt { margin-top: 4px !important; font-size: 18px; font-weight: 700; }
+.u-g3, .u-g4 { display: grid; gap: 4px; }
+.u-g3 { grid-template-columns: repeat(3, 1fr); }
+.u-g4 { grid-template-columns: repeat(4, 1fr); }
+.u-flex { display: flex; gap: 6px; }
+.u-spread { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.u-total { margin-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.25); padding-top: 4px; font-size: 18px; font-weight: 700; color: #3ee6b0; }
+.m1 { margin-top: 4px; } .m2 { margin-top: 8px; } .m4 { margin-top: 16px; }
+.f1 { flex: 1; } .f2 { flex: 2; } .w { width: 100%; }
+.u-chip { border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.13); color: #fff; padding: 8px 6px; font-size: 12px; font-weight: 700; }
+.u-chip:active { transform: scale(0.95); }
+.u-chip.on { background: #3ee6b0; color: #06231b; }
+.u-chip.red { background: #8f1d2c; }
+.u-chip.s { font-size: 11px; padding: 7px 3px; }
+.u-chip:disabled { opacity: 0.4; }
+.u-main { border: 0; border-radius: 14px; background: #3ee6b0; color: #06231b; padding: 12px 20px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.u-main.sm { padding: 9px 14px; }
+.u-main:disabled { opacity: 0.4; }
+.u-main:active { transform: scale(0.97); }
+.u-input { border: 0; border-radius: 10px; background: #fff; color: #1b1f2a; padding: 9px 10px; font-size: 15px; width: 100%; margin-top: 8px; }
+.u-mint { color: #3ee6b0; } .b { font-weight: 700; }
+.u-xs { margin: 6px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+.u-c { margin: 0; text-align: center; font-size: 13px; }
+.u-overlay { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, 0.6); font-family: "Space Grotesk", system-ui, sans-serif; color: #eef2f6; }
+.u-overlay.z30 { z-index: 30; }
+.u-card { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; border-radius: 24px; background: #10131b; border: 1px solid rgba(255, 255, 255, 0.16); padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); }
+.u-card.paper { max-width: 380px; background: #f3efe6; color: #1b1f2a; }
+.u-card.paper p { margin: 4px 0; }
+.u-card.wide { max-width: 560px; }
+.u-h { margin: 0 0 8px !important; font-size: 20px; font-weight: 700; }
+.u-p { margin-top: 8px !important; font-size: 13px; }
+.u-dim { opacity: 0.6; text-align: center; }
+.u-big { margin: 0; text-align: center; font-size: 56px; line-height: 1.2; }
+.u-title { margin: 8px 0 0; text-align: center; font-size: 24px; font-weight: 700; color: #3ee6b0; }
+.u-title.l { margin: 0 0 12px; display: flex; justify-content: space-between; text-align: left; }
+.u-sub { margin: 4px 0 0; text-align: center; font-size: 13px; opacity: 0.75; }
+.u-mid { margin: 12px 0; text-align: center; }
+.u-ghost { width: 100%; margin-top: 8px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 14px; background: transparent; color: #fff; padding: 10px; font-weight: 700; }
+.u-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.u-tile { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.08); color: #fff; padding: 18px 8px; font-weight: 700; font-size: 14px; }
+.u-tile.wide { width: 100%; margin-top: 10px; }
+.u-ic { display: block; font-size: 28px; margin-bottom: 4px; }
+@media (min-width: 640px) { .u-tiles { grid-template-columns: repeat(4, 1fr); } }

@@ -28,30 +28,30 @@ export default function Work({ job, pay, finish, close }: { job: string; pay: nu
   const earned = Math.round(pay * score);
   if (stage === "play") {
     return (
-      <div className="absolute inset-0 z-30 bg-[#cfe8f2] text-white">
+      <div className="u-work">
         <w.Play end={onEnd} quit={close} />
       </div>
     );
   }
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-3 text-white">
-      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border-2 border-white/30 bg-[#1b546f] p-4 shadow-2xl">
+    <div className="u-overlay z30">
+      <div className="u-card">
         {stage === "intro" ? (
           <>
-            <p className="text-center text-6xl">{w.icon}</p>
-            <h2 className="mt-2 text-center text-2xl font-extrabold text-[#ffc933]">{tr(jobMs, job)}</h2>
-            <p className="text-center text-sm opacity-80">📍 {w.place}</p>
-            <p className="my-3 text-center">{t(w.en, w.ms)}</p>
-            <p className="mb-4 text-center text-sm opacity-80">{t(`Full pay for this shift: RM${pay}`, `Gaji penuh untuk syif ini: RM${pay}`)}</p>
-            <button className={`${gold} w-full`} onClick={() => setStage("play")}>{t("Start shift", "Mula syif")}</button>
-            <button className="mt-2 w-full rounded-2xl border-2 border-white/30 py-2" onClick={close}>{t("Not now", "Bukan sekarang")}</button>
+            <p className="u-big">{w.icon}</p>
+            <h2 className="u-title">{tr(jobMs, job)}</h2>
+            <p className="u-sub">📍 {w.place}</p>
+            <p className="u-mid">{t(w.en, w.ms)}</p>
+            <p className="u-sub m4">{t(`Full pay for this shift: RM${pay}`, `Gaji penuh untuk syif ini: RM${pay}`)}</p>
+            <button className="u-main w" onClick={() => setStage("play")}>{t("Start shift", "Mula syif")}</button>
+            <button className="u-ghost" onClick={close}>{t("Not now", "Bukan sekarang")}</button>
           </>
         ) : (
           <>
-            <p className="text-center text-6xl">{score >= 0.8 ? "🌟" : score >= 0.5 ? "👍" : "💪"}</p>
-            <h2 className="mt-2 text-center text-2xl font-extrabold text-[#ffc933]">{Math.round(score * 100)}%</h2>
-            <p className="my-3 text-center">{t(`You earned RM${earned}.`, `Anda dapat RM${earned}.`)}</p>
-            <button className={`${gold} w-full`} onClick={() => { finish(score); close(); }}>{t("Collect pay", "Ambil gaji")}</button>
+            <p className="u-big">{score >= 0.8 ? "🌟" : score >= 0.5 ? "👍" : "💪"}</p>
+            <h2 className="u-title">{Math.round(score * 100)}%</h2>
+            <p className="u-mid">{t(`You earned RM${earned}.`, `Anda dapat RM${earned}.`)}</p>
+            <button className="u-main w" onClick={() => { finish(score); close(); }}>{t("Collect pay", "Ambil gaji")}</button>
           </>
         )}
       </div>
