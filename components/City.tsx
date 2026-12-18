@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Street from "./Street";
 import { Glow, sky } from "./Sky";
+import Model from "./Model";
+
+const M = "/models/city/";
+const V = "/models/city/vehicles/";
 
 export const places = [
   { name: "LRT Sentral", x: -65, z: -8, action: "Check trains", cost: 0, message: "Trains run on the elevated line. Rides are coming soon.", actionMs: "Semak tren", messageMs: "Tren bergerak di landasan tinggi. Perjalanan akan datang tidak lama lagi." },
@@ -12,6 +16,8 @@ export const places = [
   { name: "Kedai 24J", x: 15, z: -8, action: "Buy a snack (RM4)", cost: 4, message: "You bought a snack and water. A little less hungry.", actionMs: "Beli snek (RM4)", messageMs: "Anda beli snek dan air. Kurang lapar sedikit." },
   { name: "Mamak Maju", x: -65, z: 8, action: "Eat nasi lemak (RM9)", cost: 9, message: "Nasi lemak and teh tarik. Sedap! Hunger and energy restored.", actionMs: "Makan nasi lemak (RM9)", messageMs: "Nasi lemak dan teh tarik. Sedap! Lapar dan tenaga dipulihkan." },
   { name: "Pejabat Akaun Maju", x: -25, z: -8, action: "Look around", cost: 0, message: "An accounting firm. Hired accountants work here.", actionMs: "Tinjau", messageMs: "Firma akaun. Akauntan yang diambil bekerja di sini." },
+  { name: "Sekolah Sentral", x: 25, z: -8, action: "Look around", cost: 0, message: "A primary school. Teachers work here.", actionMs: "Tinjau", messageMs: "Sekolah rendah. Guru bekerja di sini." },
+  { name: "Klinik Sentral", x: -5, z: -8, action: "Look around", cost: 0, message: "A health clinic. Nurses work here.", actionMs: "Tinjau", messageMs: "Klinik kesihatan. Jururawat bekerja di sini." },
   { name: "Taman Sentral", x: 0, z: 8, action: "Rest 30 min", cost: 0, message: "You rest under the palms. Energy restored a bit.", actionMs: "Berehat 30 minit", messageMs: "Anda berehat di bawah pokok palma. Tenaga pulih sedikit." },
   { name: "Condo Lobby", x: 65, z: 8, action: "Sleep until morning", cost: 0, message: "Good morning! A new day begins.", actionMs: "Tidur sehingga pagi", messageMs: "Selamat pagi! Hari baharu bermula." },
 ];
@@ -23,7 +29,7 @@ const colours = ["#f2c21b", "#17a673", "#f3efe4", "#e0607a", "#2f7fc1", "#d4492f
 
 // Which sign goes on which building
 const special: Record<string, string> = {
-  "-65,-18": "LRT Sentral", "-15,-18": "Bank & ATM", "15,-18": "Kedai 24J", "-25,-18": "Pejabat Akaun Maju",
+  "-65,-18": "LRT Sentral", "-15,-18": "Bank & ATM", "15,-18": "Kedai 24J", "-25,-18": "Pejabat Akaun Maju", "25,-18": "Sekolah Sentral", "-5,-18": "Klinik Sentral",
   "-65,18": "Mamak Maju", "65,18": "Condo Lobby",
 };
 
@@ -253,7 +259,7 @@ function Building({ b }: { b: (typeof buildings)[number] }) {
 }
 
 // Cars and people that keep moving along one line
-function Mover({ z, start, speed, color, person, i = 0 }: { z: number; start: number; speed: number; color: string; person?: boolean; i?: number }) {
+function Mover({ z, start, speed, color, person, i = 0, model, k = 1.3 }: { z: number; start: number; speed: number; color: string; person?: boolean; i?: number; model?: string; k?: number }) {
   const ref = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
@@ -302,11 +308,19 @@ function Mover({ z, start, speed, color, person, i = 0 }: { z: number; start: nu
         </group>
       ) : (
         <>
-          <Box at={[0, 0.7, 0]} size={[3.6, 0.7, 1.7]} color={color} />
-          <Box at={[-0.2, 1.3, 0]} size={[2, 0.6, 1.6]} color="#2b3d48" />
-          {[-1.2, 1.2].map((x) => (
-            <Box key={x} at={[x, 0.35, 0]} size={[0.7, 0.7, 1.8]} color="#1a1a1e" />
-          ))}
+          {model ? (
+            <Suspense fallback={null}>
+              <Model file={model} rot={dir > 0 ? Math.PI / 2 : -Math.PI / 2} scale={k} />
+            </Suspense>
+          ) : (
+            <>
+              <Box at={[0, 0.7, 0]} size={[3.6, 0.7, 1.7]} color={color} />
+              <Box at={[-0.2, 1.3, 0]} size={[2, 0.6, 1.6]} color="#2b3d48" />
+              {[-1.2, 1.2].map((x) => (
+                <Box key={x} at={[x, 0.35, 0]} size={[0.7, 0.7, 1.8]} color="#1a1a1e" />
+              ))}
+            </>
+          )}
           {[-0.55, 0.55].map((zz) => (
             <group key={zz}>
               <mesh position={[dir * 1.81, 0.75, zz]}><boxGeometry args={[0.06, 0.22, 0.3]} /><meshBasicMaterial color="#fff6c4" /></mesh>
@@ -361,15 +375,12 @@ export default function City() {
 
       {/* Park */}
       <Box at={[0, 0.03, 18]} size={[58, 0.06, 18]} color="#5a9e4b" />
-      {[-24, -14, -5, 6, 15, 24].map((x, i) => (
-        <group key={x} position={[x, 0, i % 2 ? 14 : 22]}>
-          <Box at={[0, 2.2, 0]} size={[0.35, 4.4, 0.35]} color="#7a5a3c" />
-          <mesh position-y={4.8} scale={[2, 1.1, 2]}>
-            <dodecahedronGeometry args={[1, 1]} />
-            <meshLambertMaterial color="#2f7d3f" />
-          </mesh>
-        </group>
-      ))}
+      <Suspense fallback={null}>
+        {[-24, -14, -5, 6, 15, 24].map((x, i) => (
+          <Model key={x} file={M + (i % 2 ? "grass-trees-tall.glb" : "grass-trees.glb")} at={[x, 0.02, i % 2 ? 14 : 22]} scale={6} />
+        ))}
+        <Model file={M + "pavement-fountain.glb"} at={[0, 0.02, 18]} scale={7} />
+      </Suspense>
 
       {/* LRT line behind the back row of shops */}
       <Box at={[0, 16, -62]} size={[180, 0.6, 2.6]} color="#c7c4ba" />
@@ -383,7 +394,11 @@ export default function City() {
       </group>
 
       {["#e9e9e6", "#b02a35", "#2a5da8", "#e0a42a", "#777f88", "#1f7f72"].map((c, i) => (
-        <Mover key={c} z={[-2.5, 2.5, -38.5, -33.5, 33.5, 38.5][i]} start={-60 + i * 25} speed={i % 2 ? -9 : 9} color={c} />
+        <Mover key={c} z={[-2.5, 2.5, -38.5, -33.5, 33.5, 38.5][i]} start={-60 + i * 25} speed={i % 2 ? -9 : 9} color={c} model={V + ["vehicle-truck-yellow", "vehicle-truck-red", "vehicle-truck-green", "vehicle-truck-purple", "vehicle-truck-yellow", "vehicle-truck-red"][i] + ".glb"} />
+      ))}
+      {/* Motorcycles weave between the cars */}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Mover key={`m${i}`} z={[-0.2, 0.2, -36.2, 35.8, 36.2][i]} start={-70 + i * 33} speed={i % 2 ? -13 : 13} color="#444" model={V + "vehicle-motorcycle.glb"} k={1.15} />
       ))}
       {Array.from({ length: 16 }, (_, i) => (
         <Mover key={i} i={i} person z={[-7.5, 7.5, -29, 29][i % 4] + (i > 7 ? (i % 2 ? 0.9 : -0.9) : 0)} start={-80 + i * 10} speed={i % 3 ? 1.6 + (i % 4) * 0.2 : -1.4 - (i % 3) * 0.2} color={["#c0485a", "#3b6ea5", "#f0ede4", "#6b4c9a", "#d9902f", "#1f7f72"][i % 6]} />
